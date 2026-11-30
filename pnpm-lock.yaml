@@ -244,6 +244,9 @@ importers:
       svg2roughjs:
         specifier: ^3.2.3
         version: 3.2.3
+      uuid:
+        specifier: 14.0.3
+        version: 14.0.3
     devDependencies:
       '@eslint/compat':
         specifier: ^2.1.1

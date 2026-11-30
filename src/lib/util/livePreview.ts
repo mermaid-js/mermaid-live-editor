@@ -1,6 +1,6 @@
 import { C } from '#lib/constants.js';
 import type { NormalizedViewport } from './panZoom';
-import { createUUID, isValidUUID } from './uuid';
+import { validate as uuidValidate, v4 as uuidV4 } from 'uuid';
 
 const channelPrefix = 'mermaid-live-preview:';
 const requestState = 'request-state';
@@ -60,14 +60,14 @@ const isMessage = (value: unknown): value is LivePreviewMessage => {
 const getOrCreateSessionId = (): string => {
   try {
     const stored = window.sessionStorage.getItem(C.livePreviewSessionKey);
-    if (stored && isValidUUID(stored)) {
+    if (stored && uuidValidate(stored)) {
       return stored;
     }
-    const sessionId = createUUID();
+    const sessionId = uuidV4();
     window.sessionStorage.setItem(C.livePreviewSessionKey, sessionId);
     return sessionId;
   } catch {
-    return createUUID();
+    return uuidV4();
   }
 };
 
@@ -91,7 +91,7 @@ export const addLivePreviewSession = (href: string, sessionId: string): string =
 
 export const getLivePreviewSession = (search: string): string | undefined => {
   const sessionId = new URLSearchParams(search).get(C.livePreviewParam);
-  return sessionId && isValidUUID(sessionId) ? sessionId : undefined;
+  return sessionId && uuidValidate(sessionId) ? sessionId : undefined;
 };
 
 /** Publish editor state to every preview opened for this editor tab. */

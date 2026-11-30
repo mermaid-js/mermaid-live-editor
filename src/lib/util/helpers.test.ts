@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { debounce } from './debounce';
 import { formatJSON, formatRelativeTime, formatTimestamp } from './format';
 import { matchesDomain } from './migration/domainMigration';
-import { createUUID, isValidUUID } from './uuid';
 
 describe('debounce', () => {
   afterEach(() => {
@@ -58,16 +57,6 @@ describe('format helpers', () => {
     expect(formatRelativeTime(now - 3 * 3_600_000, now)).toBe('3 hours ago');
     expect(formatRelativeTime(now - 23 * 3_600_000 - 31 * 60_000, now)).toBe('1 day ago');
     expect(formatRelativeTime(now - 350 * 86_400_000, now)).toBe('1 year ago');
-  });
-});
-
-describe('uuid helpers', () => {
-  it('creates valid v4 UUIDs and validates standard, nil, and max UUID strings', () => {
-    const id = createUUID();
-    expect(isValidUUID(id)).toBe(true);
-    expect(isValidUUID('00000000-0000-0000-0000-000000000000')).toBe(true);
-    expect(isValidUUID('ffffffff-ffff-ffff-ffff-ffffffffffff')).toBe(true);
-    expect(isValidUUID('not-a-uuid')).toBe(false);
   });
 });
 

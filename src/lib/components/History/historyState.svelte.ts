@@ -2,8 +2,8 @@ import type { HistoryEntry, HistoryType, Optional, State } from '#lib/types.js';
 import { persisted, readJSON, type Persisted } from '#lib/util/persist.svelte.js';
 import { inputState } from '#lib/util/state.svelte.js';
 import { logEvent } from '#lib/util/stats.js';
-import { createUUID } from '#lib/util/uuid.js';
 import { generateSlug } from 'random-word-slugs';
+import { v4 as uuidV4 } from 'uuid';
 
 const MAX_AUTO_HISTORY_LENGTH = 30;
 const AUTO_SAVE_INTERVAL = 60_000;
@@ -55,7 +55,7 @@ export const stateKey = (state: State): string =>
   JSON.stringify({ code: state.code, mermaid: state.mermaid });
 
 const createEntry = (state: State, type: 'auto' | 'manual'): HistoryEntry => ({
-  id: createUUID(),
+  id: uuidV4(),
   name: generateSlug(2),
   state,
   time: Date.now(),
@@ -88,7 +88,7 @@ export const addAutoEntry = (state: State): boolean =>
 // Replaces the in-memory revisions (e.g. when a gist is loaded), assigning ids.
 export const setLoaderEntries = (entries: Optional<HistoryEntry, 'id'>[]): void => {
   loader = entries.map((entry) =>
-    entry.id ? (entry as HistoryEntry) : { ...entry, id: createUUID() }
+    entry.id ? (entry as HistoryEntry) : { ...entry, id: uuidV4() }
   );
 };
 
@@ -157,7 +157,7 @@ export const restoreEntries = (data: HistoryEntry[]): RestoreResult => {
 };
 
 const setIDs = (entries: HistoryEntry[]): HistoryEntry[] =>
-  entries.map((entry) => (entry.id ? entry : { ...entry, id: createUUID() }));
+  entries.map((entry) => (entry.id ? entry : { ...entry, id: uuidV4() }));
 
 // One-time migration: re-reads localStorage so entries written by an older
 // version get ids, then persists and updates the reactive state.
