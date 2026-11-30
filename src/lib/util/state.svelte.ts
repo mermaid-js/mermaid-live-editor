@@ -1,8 +1,9 @@
 import { defaultState } from '#lib/constants.js';
 import type { ErrorHash, MarkerData, State, ValidatedState } from '#lib/types.js';
 import { resolve } from '$app/paths';
-import { debounce } from 'lodash-es';
+import { debounce, type DebouncedFunc } from 'lodash-es';
 import type { MermaidConfig } from 'mermaid';
+import type { Point } from 'mermaid/dist/types.js';
 import { untrack } from 'svelte';
 import { env } from './env';
 import {
@@ -49,11 +50,28 @@ let validatedCurrent = $state.raw<ValidatedState>(
 let lastDiagramType = '';
 let processingVersion = 0;
 
-const processState = async (state: State) => {
-  const processed = validatedStateOf(state, '');
+interface CachedParse {
+  code: string;
+  diagramType?: string;
+  error?: Error;
+  errorMarkers: MarkerData[];
+  mermaid: string;
+}
+
+let lastParsed: CachedParse | undefined;
+
+const processState = async (
+  state: State
+): Promise<{ parsed: boolean; processed: ValidatedState }> => {
+  const processed = validatedStateOf(state, serializeState(state));
+  if (lastParsed && lastParsed.code === state.code && lastParsed.mermaid === state.mermaid) {
+    processed.diagramType = lastParsed.diagramType;
+    processed.error = lastParsed.error;
+    processed.errorMarkers = lastParsed.errorMarkers;
+    return { parsed: false, processed };
+  }
   // No changes should be done to fields part of `state`.
   try {
-    processed.serialized = serializeState(state);
     const { diagramType } = await parse(state.code);
     processed.diagramType = diagramType;
     JSON.parse(state.mermaid);
@@ -97,11 +115,11 @@ const processState = async (state: State) => {
       }
     }
   }
-  return processed;
+  return { parsed: true, processed };
 };
 
 // Replaces the old URL-hash store subscription; assigned by initURLSubscription.
-let updateHash: ((serialized: string) => void) | undefined;
+let updateHash: DebouncedFunc<(serialized: string) => void> | undefined;
 
 // Snapshot the input state and asynchronously re-validate it, publishing the
 // result to `validatedState` (and the URL hash, once initURLSubscription has
@@ -112,11 +130,28 @@ let updateHash: ((serialized: string) => void) | undefined;
 const validate = (): void => {
   const snapshot = $state.snapshot(input) as State;
   const version = processingVersion;
+  if (
+    lastParsed &&
+    (lastParsed.code !== snapshot.code || lastParsed.mermaid !== snapshot.mermaid)
+  ) {
+    lastParsed = undefined;
+  }
   const start = Date.now();
-  void processState(snapshot).then((processed) => {
-    lastParseMs = Date.now() - start;
+  void processState(snapshot).then(({ parsed, processed }) => {
+    if (parsed) {
+      lastParseMs = Date.now() - start;
+    }
     if (version !== processingVersion) {
       return;
+    }
+    if (parsed) {
+      lastParsed = {
+        code: processed.code,
+        diagramType: processed.diagramType,
+        error: processed.error,
+        errorMarkers: processed.errorMarkers,
+        mermaid: processed.mermaid
+      };
     }
     if (processed.diagramType) {
       if (lastDiagramType === 'zenuml' && processed.diagramType !== lastDiagramType) {
@@ -127,7 +162,9 @@ const validate = (): void => {
     }
     validatedCurrent = processed;
     updateHash?.(processed.serialized);
-    syncManagedTheme(processed.diagramType);
+    if (parsed) {
+      syncManagedTheme(processed.diagramType);
+    }
   });
 };
 
@@ -159,6 +196,40 @@ export interface UpdateOptions {
   debounce?: boolean;
 }
 
+const PAN_ZOOM_PERSIST_DEBOUNCE_MS = 250;
+
+const persistPanZoom = (): void => {
+  untrack(() => {
+    const snapshot = $state.snapshot(input) as State;
+    if (shouldPersistInputState()) {
+      writeJSON(CODE_STORE_KEY, snapshot);
+    }
+    // Only publish the updated viewport if no newer code/config/render edit is
+    // still waiting to validate; otherwise that validation will publish
+    // everything together (including this pan/zoom).
+    if (
+      snapshot.code !== validatedCurrent.code ||
+      snapshot.mermaid !== validatedCurrent.mermaid ||
+      snapshot.rough !== validatedCurrent.rough ||
+      snapshot.panZoom !== validatedCurrent.panZoom ||
+      snapshot.grid !== validatedCurrent.grid ||
+      (snapshot.editorMode ?? 'code') !== validatedCurrent.editorMode
+    ) {
+      return;
+    }
+    const serialized = serializeState(snapshot);
+    validatedCurrent = {
+      ...validatedCurrent,
+      pan: snapshot.pan,
+      serialized,
+      zoom: snapshot.zoom
+    };
+    updateHash?.(serialized);
+  });
+};
+
+const persistPanZoomDebounced = debounce(persistPanZoom, PAN_ZOOM_PERSIST_DEBOUNCE_MS);
+
 // The single mutation gateway: every update function funnels its writes
 // through here. The mutator runs untracked so effects that call an update
 // function never subscribe to the input state it reads, and the trailing
@@ -167,6 +238,7 @@ export interface UpdateOptions {
 // debounced validation redundant, so it is cancelled.
 const update = (mutate: (state: State) => void, options: UpdateOptions = {}): void => {
   untrack(() => {
+    persistPanZoomDebounced.cancel();
     mutate(input);
     processingVersion++;
     if (shouldPersistInputState()) {
@@ -189,12 +261,29 @@ export const validatedState = {
   }
 };
 
+const defaultNewUrl = `${resolve('edit')}#${serializeState(defaultState)}`;
+let cachedKrokiCode: string | undefined;
+let cachedKrokiBaseUrl: string | undefined;
+let cachedKrokiUrl = '';
+
+const getKrokiUrl = (code: string, krokiRendererUrl: string): string => {
+  if (!krokiRendererUrl) {
+    return '';
+  }
+  if (code !== cachedKrokiCode || krokiRendererUrl !== cachedKrokiBaseUrl) {
+    cachedKrokiCode = code;
+    cachedKrokiBaseUrl = krokiRendererUrl;
+    cachedKrokiUrl = `${krokiRendererUrl}/mermaid/svg/${pakoSerde.serialize(code)}`;
+  }
+  return cachedKrokiUrl;
+};
+
 const urlsCurrent = $derived.by(() => {
   const { code, serialized } = validatedCurrent;
   const { krokiRendererUrl, rendererUrl } = env;
   const png = rendererUrl ? `${rendererUrl}/img/${serialized}?type=png` : '';
   return {
-    kroki: krokiRendererUrl ? `${krokiRendererUrl}/mermaid/svg/${pakoSerde.serialize(code)}` : '',
+    kroki: getKrokiUrl(code, krokiRendererUrl),
     mdCode: png ? `[![](${png})](${window.location.href})` : '',
     mermaidChart: ({
       medium,
@@ -223,7 +312,7 @@ const urlsCurrent = $derived.by(() => {
         home: `${MCBaseURL}/?${params}`
       };
     },
-    new: `${resolve('edit')}#${serializeState(defaultState)}`,
+    new: defaultNewUrl,
     png,
     svg: rendererUrl ? `${rendererUrl}/svg/${serialized}` : '',
     view: `${resolve('view')}#${serialized}`
@@ -244,6 +333,19 @@ const applyPartial = (state: State, newState: Partial<State>): void => {
 
 export const updateCodeStore = (newState: Partial<State>): void => {
   update((state) => applyPartial(state, newState));
+};
+
+/**
+ * Records pan/zoom changes immediately in memory while debouncing localStorage
+ * persistence and URL serialization so interactive gestures never block frames
+ * on pako compression or Mermaid re-parsing.
+ */
+export const updatePanZoom = (pan: Point, zoom: number): void => {
+  untrack(() => {
+    input.pan = pan;
+    input.zoom = zoom;
+    persistPanZoomDebounced();
+  });
 };
 
 export const updateCode = (
@@ -349,11 +451,20 @@ export const replaceInputState = (next: State): void => {
   });
 };
 
+let pagehideRegistered = false;
+
 export const initURLSubscription = (): void => {
   updateHash = debounce((serialized: string) => {
     history.replaceState(undefined, '', `#${serialized}`);
   }, 250);
   updateHash(validatedCurrent.serialized);
+  if (!pagehideRegistered) {
+    pagehideRegistered = true;
+    window.addEventListener('pagehide', () => {
+      persistPanZoomDebounced.flush();
+      updateHash?.flush();
+    });
+  }
 };
 
 export const verifyState = (): void => {

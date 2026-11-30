@@ -7,6 +7,7 @@ import {
   updateCode,
   updateCodeStore,
   updateConfig,
+  updatePanZoom,
   validatedState
 } from './state.svelte';
 
@@ -166,5 +167,84 @@ describe('keystroke updates once the last validate-and-render cycle was slow', (
 
     expect(parseMock).toHaveBeenCalledTimes(2);
     expect(validatedState.current.code).toBe('graph TD\n  Slow --> More');
+  });
+});
+
+describe('pan and zoom updates', () => {
+  it('debounces localStorage persistence and skips re-parsing Mermaid', async () => {
+    await vi.advanceTimersByTimeAsync(0);
+    parseMock.mockClear();
+    const setItemSpy = vi.spyOn(Storage.prototype, 'setItem');
+
+    updatePanZoom({ x: 10, y: 20 }, 1.2);
+    updatePanZoom({ x: 30, y: 40 }, 1.5);
+    updatePanZoom({ x: 50, y: 60 }, 2);
+
+    expect(inputState.pan).toEqual({ x: 50, y: 60 });
+    expect(inputState.zoom).toBe(2);
+    expect(setItemSpy).not.toHaveBeenCalled();
+    expect(parseMock).not.toHaveBeenCalled();
+
+    await vi.advanceTimersByTimeAsync(250);
+
+    expect(setItemSpy).toHaveBeenCalledTimes(1);
+    expect(readStoredState().pan).toEqual({ x: 50, y: 60 });
+    expect(readStoredState().zoom).toBe(2);
+    expect(validatedState.current.pan).toEqual({ x: 50, y: 60 });
+    expect(validatedState.current.zoom).toBe(2);
+    expect(parseMock).not.toHaveBeenCalled();
+
+    setItemSpy.mockRestore();
+  });
+
+  it('cancels pending pan/zoom persistence when resetPanZoom clears the viewport', async () => {
+    await vi.advanceTimersByTimeAsync(0);
+    updatePanZoom({ x: 100, y: 200 }, 3);
+
+    updateCode('graph LR\n  Fresh --> Diagram', { resetPanZoom: true });
+    await vi.advanceTimersByTimeAsync(300);
+
+    expect(inputState.pan).toBeUndefined();
+    expect(inputState.zoom).toBeUndefined();
+    expect(readStoredState().pan).toBeUndefined();
+    expect(validatedState.current.pan).toBeUndefined();
+  });
+
+  it('does not publish unvalidated code when pan/zoom settles during a slow typing debounce', async () => {
+    await vi.advanceTimersByTimeAsync(0);
+    reportRenderTime(200);
+    parseMock.mockClear();
+
+    updateCode('graph TD\n  TypedDuringPan', { debounce: true });
+    updatePanZoom({ x: 15, y: 25 }, 1.8);
+
+    await vi.advanceTimersByTimeAsync(250);
+    expect(validatedState.current.code).toBe('graph TD\n  Baseline');
+    expect(readStoredState().pan).toEqual({ x: 15, y: 25 });
+
+    await vi.advanceTimersByTimeAsync(50);
+    expect(parseMock).toHaveBeenCalledTimes(1);
+    expect(validatedState.current.code).toBe('graph TD\n  TypedDuringPan');
+    expect(validatedState.current.pan).toEqual({ x: 15, y: 25 });
+    expect(validatedState.current.zoom).toBe(1.8);
+  });
+
+  it('reuses cached parse results for non-code updates without resetting parse timing', async () => {
+    slowParseOnce(120);
+    updateCode('graph TD\n  HugeDiagram');
+    await vi.advanceTimersByTimeAsync(120);
+    parseMock.mockClear();
+
+    updateCodeStore({ grid: false });
+    await vi.advanceTimersByTimeAsync(0);
+
+    expect(parseMock).not.toHaveBeenCalled();
+    expect(validatedState.current.grid).toBe(false);
+
+    // lastParseMs (120ms) was preserved, so the next keystroke still debounces.
+    updateCode('graph TD\n  HugeDiagram --> Next', { debounce: true });
+    expect(parseMock).not.toHaveBeenCalled();
+    await vi.advanceTimersByTimeAsync(300);
+    expect(parseMock).toHaveBeenCalledTimes(1);
   });
 });

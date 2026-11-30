@@ -3,7 +3,12 @@
   import { recordRenderTime, shouldRefreshView } from '#lib/util/autoSync.js';
   import { PanZoomState, type NormalizedViewport } from '#lib/util/panZoom.js';
   import { renderAndPlaceDiagram } from '#lib/util/renderView.js';
-  import { reportRenderTime, updateCodeStore, validatedState } from '#lib/util/state.svelte.js';
+  import {
+    reportRenderTime,
+    updateCodeStore,
+    updatePanZoom,
+    validatedState
+  } from '#lib/util/state.svelte.js';
   import { saveStatistics } from '#lib/util/stats.js';
   import FontAwesome, { mayContainFontAwesome } from '#lib/components/FontAwesome.svelte';
   import uniqueID from 'lodash-es/uniqueId';
@@ -38,7 +43,7 @@
   const setupPanZoomObserver = () => {
     panZoomState.onPanZoomChange = updatePanZoomState
       ? (pan, zoom) => {
-          updateCodeStore({ pan, zoom });
+          updatePanZoom(pan, zoom);
         }
       : undefined;
   };
