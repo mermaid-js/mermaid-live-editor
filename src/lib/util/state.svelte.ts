@@ -49,7 +49,7 @@ let validatedCurrent = $state.raw<ValidatedState>(
 let lastDiagramType = '';
 let processingVersion = 0;
 let validatedVersion = $state(0);
-let settledRenderVersion = 0;
+let settledRenderVersion = -1;
 let renderWaiters: { resolve: () => void; target: number }[] = [];
 
 export const markRenderSettled = (version: number): void => {

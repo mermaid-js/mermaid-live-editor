@@ -68,7 +68,7 @@
     const currentPaused = paused;
     const currentRenderKey = renderKey;
     const currentTrigger = triggerKey;
-    void container;
+    const currentContainer = container;
 
     const seq = ++renderSeq;
     pendingRender = pendingRender
@@ -76,7 +76,10 @@
         if (seq !== renderSeq) {
           return;
         }
-        if (currentPaused || !container) {
+        if (!currentContainer) {
+          return;
+        }
+        if (currentPaused) {
           onSettled?.(currentTrigger);
           return;
         }
@@ -112,10 +115,13 @@
           const placed = await renderAndPlaceDiagram({
             code: currentCode,
             config: parsedConfig,
-            container,
+            container: currentContainer,
             rough: currentRough,
             viewId: nextGraphId(svgIdPrefix)
           });
+          if (seq !== renderSeq) {
+            return;
+          }
           if (view?.parentElement && scroll) {
             view.parentElement.scrollTop = scroll;
           }
@@ -127,7 +133,9 @@
           lastRenderKey = currentRenderKey;
         } catch (error_) {
           hasRendered = false;
-          onError?.(error_, Date.now() - startTime, currentTrigger);
+          if (seq === renderSeq) {
+            onError?.(error_, Date.now() - startTime, currentTrigger);
+          }
         } finally {
           if (seq === renderSeq) {
             onSettled?.(currentTrigger);
@@ -135,6 +143,11 @@
         }
       })
       .catch(() => undefined);
+
+    return () => {
+      // Invalidate in-flight and queued renders on re-run or unmount.
+      renderSeq++;
+    };
   });
 </script>
 

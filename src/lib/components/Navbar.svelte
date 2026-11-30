@@ -89,7 +89,9 @@
       tabindex="0"
       onclick={trackBannerClick}
       onkeypress={trackBannerClick}>
-      <PromoBanner items={activePromotion.items} {closeBanner} />
+      {#key activePromotion.id}
+        <PromoBanner items={activePromotion.items} {closeBanner} />
+      {/key}
     </div>
     {#snippet closeBanner()}
       <Button

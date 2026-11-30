@@ -92,57 +92,65 @@ ${svgString}`);
 
 const exportImage = async (exporter: Exporter, { mode, size }: ImageSize) => {
   updateCodeStore({ panZoom: false });
-  await waitForRender();
-  const canvas = document.createElement('canvas');
-  const svg = document.querySelector<HTMLElement>('#container svg');
-  if (!svg) {
-    throw new Error('svg not found');
-  }
-
-  const box = svg.getBoundingClientRect();
-
-  // In rough mode, SVG has width/height="100%" so getBoundingClientRect returns
-  // the container size, not the actual diagram size. Use viewBox dimensions instead.
-  const svgEl = svg as unknown as SVGSVGElement;
-  const viewBox = svgEl.viewBox?.baseVal;
-  const contentWidth = viewBox && viewBox.width > 0 ? viewBox.width : box.width;
-  const contentHeight = viewBox && viewBox.height > 0 ? viewBox.height : box.height;
-
-  if (mode === 'width') {
-    const ratio = contentHeight / contentWidth;
-    canvas.width = size;
-    canvas.height = size * ratio;
-  } else if (mode === 'height') {
-    const ratio = contentWidth / contentHeight;
-    canvas.width = size * ratio;
-    canvas.height = size;
-  } else {
-    const multiplier = 2;
-    canvas.width = contentWidth * multiplier;
-    canvas.height = contentHeight * multiplier;
-  }
-
-  const context = canvas.getContext('2d');
-  if (!context) {
-    throw new Error('context not found');
-  }
-
-  context.fillStyle = window.getComputedStyle(document.body).getPropertyValue('--background');
-  context.fillRect(0, 0, canvas.width, canvas.height);
-
-  const image = new Image();
-  image.addEventListener('load', () => {
-    exporter(context, image)();
-    updateCodeStore({ panZoom: true });
-  });
-  image.src = `data:image/svg+xml;base64,${getBase64SVG(svg, canvas.width, canvas.height)}`;
-  // Fallback to set panZoom to true after 2 seconds
-  // This is a workaround for the case when the image is not loaded
-  setTimeout(() => {
-    if (!inputState.panZoom) {
-      updateCodeStore({ panZoom: true });
+  try {
+    await waitForRender();
+    const canvas = document.createElement('canvas');
+    const svg = document.querySelector<HTMLElement>('#container svg');
+    if (!svg) {
+      throw new Error('svg not found');
     }
-  }, 2000);
+
+    const box = svg.getBoundingClientRect();
+
+    // In rough mode, SVG has width/height="100%" so getBoundingClientRect returns
+    // the container size, not the actual diagram size. Use viewBox dimensions instead.
+    const svgEl = svg as unknown as SVGSVGElement;
+    const viewBox = svgEl.viewBox?.baseVal;
+    const contentWidth = viewBox && viewBox.width > 0 ? viewBox.width : box.width;
+    const contentHeight = viewBox && viewBox.height > 0 ? viewBox.height : box.height;
+
+    if (mode === 'width') {
+      const ratio = contentHeight / contentWidth;
+      canvas.width = size;
+      canvas.height = size * ratio;
+    } else if (mode === 'height') {
+      const ratio = contentWidth / contentHeight;
+      canvas.width = size * ratio;
+      canvas.height = size;
+    } else {
+      const multiplier = 2;
+      canvas.width = contentWidth * multiplier;
+      canvas.height = contentHeight * multiplier;
+    }
+
+    const context = canvas.getContext('2d');
+    if (!context) {
+      throw new Error('context not found');
+    }
+
+    context.fillStyle = window.getComputedStyle(document.body).getPropertyValue('--background');
+    context.fillRect(0, 0, canvas.width, canvas.height);
+
+    const restorePanZoom = () => {
+      if (!inputState.panZoom) {
+        updateCodeStore({ panZoom: true });
+      }
+    };
+
+    const image = new Image();
+    image.addEventListener('load', () => {
+      exporter(context, image)();
+      restorePanZoom();
+    });
+    image.addEventListener('error', restorePanZoom);
+    image.src = `data:image/svg+xml;base64,${getBase64SVG(svg, canvas.width, canvas.height)}`;
+    // Fallback to set panZoom to true after 2 seconds
+    // This is a workaround for the case when the image is not loaded
+    setTimeout(restorePanZoom, 2000);
+  } catch (error) {
+    updateCodeStore({ panZoom: true });
+    throw error;
+  }
 };
 
 const downloadImage: Exporter = (context, image) => {

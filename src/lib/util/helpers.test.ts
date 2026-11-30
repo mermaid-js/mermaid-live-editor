@@ -47,11 +47,17 @@ describe('format helpers', () => {
     expect(formatTimestamp(date)).toBe('2026-11-05-090407');
   });
 
-  it('formats relative timestamps', () => {
+  it('formats relative timestamps without throwing on non-finite input or crossing unit bounds', () => {
     const now = 1_700_000_000_000;
+    expect(formatRelativeTime(Number.NaN, now)).toBe('');
+    expect(formatRelativeTime(Number.POSITIVE_INFINITY, now)).toBe('');
     expect(formatRelativeTime(now - 10_000, now)).toBe('a few seconds ago');
+    expect(formatRelativeTime(now - 50_000, now)).toBe('1 minute ago');
     expect(formatRelativeTime(now - 5 * 60_000, now)).toBe('5 minutes ago');
+    expect(formatRelativeTime(now - 59 * 60_000 - 31_000, now)).toBe('1 hour ago');
     expect(formatRelativeTime(now - 3 * 3_600_000, now)).toBe('3 hours ago');
+    expect(formatRelativeTime(now - 23 * 3_600_000 - 31 * 60_000, now)).toBe('1 day ago');
+    expect(formatRelativeTime(now - 350 * 86_400_000, now)).toBe('1 year ago');
   });
 });
 

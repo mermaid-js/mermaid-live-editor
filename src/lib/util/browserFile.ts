@@ -20,12 +20,9 @@ export const triggerDownload = (filename: string, href: string): void => {
   a.click();
 };
 
-/** Triggers a browser download for a Blob and immediately revokes its object URL. */
+/** Triggers a browser download for a Blob and revokes its object URL after dispatch. */
 export const downloadBlob = (filename: string, blob: Blob): void => {
   const url = URL.createObjectURL(blob);
-  try {
-    triggerDownload(filename, url);
-  } finally {
-    URL.revokeObjectURL(url);
-  }
+  triggerDownload(filename, url);
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
 };

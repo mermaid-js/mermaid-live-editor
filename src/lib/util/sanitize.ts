@@ -6,7 +6,7 @@ import { defaultMermaidConfig } from './mermaid';
 const getByPath = (object: unknown, path: readonly string[]): unknown => {
   let current = object;
   for (const key of path) {
-    if (current === null || typeof current !== 'object') {
+    if (current === null || typeof current !== 'object' || !Object.hasOwn(current, key)) {
       return undefined;
     }
     current = (current as Record<string, unknown>)[key];

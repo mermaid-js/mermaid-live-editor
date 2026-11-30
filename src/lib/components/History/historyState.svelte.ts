@@ -121,7 +121,7 @@ export const clearActive = (): void => {
 };
 
 const validateEntry = (entry: HistoryEntry): boolean =>
-  Boolean(entry && entry.type && entry.state) && typeof entry.time === 'number';
+  Boolean(entry && entry.type && entry.state) && Number.isFinite(entry.time);
 
 export interface RestoreResult {
   restored: number;
