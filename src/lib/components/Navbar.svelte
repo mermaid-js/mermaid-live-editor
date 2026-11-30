@@ -13,6 +13,7 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import { Separator } from '#lib/components/ui/separator/index.js';
   import { dismissPromotion, getActivePromotion } from '#lib/util/promos/promo.svelte.js';
+  import PromoBanner from '#lib/util/promos/PromoBanner.svelte';
   import { untrack, type ComponentProps, type Snippet } from 'svelte';
   import MermaidIcon from '~icons/custom/mermaid';
   import CloseIcon from '~icons/material-symbols/close-rounded';
@@ -65,7 +66,7 @@
   };
 
   // The editor is often left open for days, so swap out a promotion whose time
-  // is up (e.g. pre-launch for launch) without waiting for a reload.
+  // is up without waiting for a reload.
   const promotionCheckIntervalMs = 30_000;
   $effect(() => {
     if (hidePromotion) {
@@ -88,7 +89,9 @@
       tabindex="0"
       onclick={trackBannerClick}
       onkeypress={trackBannerClick}>
-      <activePromotion.component {closeBanner} />
+      {#key activePromotion.id}
+        <PromoBanner items={activePromotion.items} {closeBanner} />
+      {/key}
     </div>
     {#snippet closeBanner()}
       <Button

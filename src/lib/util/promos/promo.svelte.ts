@@ -1,44 +1,90 @@
-import { env } from '#lib/util/env.js';
+import { C } from '#lib/constants.js';
+import { env, MCBaseURL } from '#lib/util/env.js';
+import { getCheckoutUrl, getFlowSignUpUrl } from '#lib/util/util.js';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
-import type { Component, Snippet } from 'svelte';
 import { persisted } from '../persist.svelte';
-import April2025 from './April2025.svelte';
-import JS2026 from './JS2026.svelte';
-import NovemberFlow from './NovemberFlow.svelte';
 
 dayjs.extend(duration);
 
-interface Promotion {
-  startDate: Date;
-  endDate: Date;
-  component: Component<{ closeBanner: Snippet }>;
-  hideDurationMs: number;
+export interface PromoItem {
+  cta: string;
+  href: () => string;
+  label: string;
 }
 
-// The promotion that ends soonest wins, so a short campaign temporarily replaces the regular banner.
+export interface Promotion {
+  endDate: Date;
+  hideDurationMs: number;
+  items: readonly PromoItem[];
+  startDate: Date;
+}
+
+const ONE_WEEK_MS = dayjs.duration(1, 'week').asMilliseconds();
+
+const buildBannerUrl = (path: string, utmCampaign: string): string => {
+  const params = new URLSearchParams({
+    utm_campaign: utmCampaign,
+    utm_medium: 'banner_ad',
+    utm_source: C.utmSource
+  });
+  return `${MCBaseURL}${path}?${params.toString()}`;
+};
+
+// The active promotion that ends soonest wins, so a short campaign temporarily
+// replaces the regular banner.
 const promotions: Record<string, Promotion> = {
-  'promo-november-flow': {
-    // Pacific time: PST is UTC-8 for the whole campaign.
-    startDate: new Date('2026-11-19T00:01:00-08:00'),
-    endDate: new Date('2026-12-31T23:59:00-08:00'),
-    component: NovemberFlow,
-    hideDurationMs: dayjs.duration(1, 'week').asMilliseconds()
+  'promo-april-2025': {
+    endDate: new Date('2028-12-31'),
+    hideDurationMs: ONE_WEEK_MS,
+    items: [
+      {
+        cta: 'Try now',
+        href: () => buildBannerUrl('/mermaid-ai', 'aibundle'),
+        label: 'Replace ChatGPT Pro, Mermaid.live, and Lucid Chart with Mermaid Chart'
+      },
+      {
+        cta: 'Try now',
+        href: () => buildBannerUrl('/landing', 'team_collaboration'),
+        label: 'Diagram live with teammates in Mermaid Chart'
+      },
+      {
+        cta: 'Try now',
+        href: () => buildBannerUrl('/whiteboard', 'visual_editor'),
+        label: 'Customize your layout and design in Mermaid Chart’s visual editor!'
+      }
+    ],
+    startDate: new Date('2025-04-01')
   },
   'promo-js-2026': {
-    startDate: new Date('2026-01-01'),
     // Ends just after the Flow banner so Flow wins while both run.
     endDate: new Date('2027-01-01T00:00:00-08:00'),
-    component: JS2026,
-    hideDurationMs: dayjs.duration(1, 'week').asMilliseconds()
+    hideDurationMs: ONE_WEEK_MS,
+    items: [
+      {
+        cta: 'Get started',
+        href: () => getCheckoutUrl({ utmCampaign: 'oss_coupon', utmMedium: 'banner_ad' }),
+        label: 'Try Mermaid Advanced Editor — OSS users get 10% off with code JS26'
+      }
+    ],
+    startDate: new Date('2026-01-01')
   },
-  'promo-april-2025': {
-    startDate: new Date('2025-04-01'),
-    endDate: new Date('2028-12-31'),
-    component: April2025,
-    hideDurationMs: dayjs.duration(1, 'week').asMilliseconds()
+  'promo-november-flow': {
+    // Pacific time: PST is UTC-8 for the whole campaign.
+    endDate: new Date('2026-12-31T23:59:00-08:00'),
+    hideDurationMs: ONE_WEEK_MS,
+    items: [
+      {
+        cta: 'Try Mermaid Flow',
+        href: () => getFlowSignUpUrl({ utmCampaign: 'november_flow', utmMedium: 'banner_ad' }),
+        label: 'AI workflows you can read, review, and run.'
+      }
+    ],
+    startDate: new Date('2026-11-19T00:01:00-08:00')
   }
 };
+
+const hiddenPromotions = persisted<Record<string, number>>('hiddenPromotions', {});
 
 export const dismissPromotion = (id?: string): void => {
   if (!id || !promotions[id]) {
@@ -46,11 +92,9 @@ export const dismissPromotion = (id?: string): void => {
   }
   hiddenPromotions.value = {
     ...hiddenPromotions.value,
-    [id]: dayjs().add(promotions[id].hideDurationMs).valueOf()
+    [id]: dayjs().add(promotions[id].hideDurationMs, 'millisecond').valueOf()
   };
 };
-
-const hiddenPromotions = persisted<Record<string, number>>('hiddenPromotions', {});
 
 export const getActivePromotion = (): (Promotion & { id: string }) | undefined => {
   if (!env.isEnabledMermaidChartLinks) {

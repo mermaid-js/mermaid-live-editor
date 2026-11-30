@@ -1,10 +1,14 @@
 <script lang="ts">
+  import DiagramCanvas from '#lib/components/DiagramCanvas.svelte';
   import { TID } from '#lib/constants.js';
   import type { PanZoomState } from '#lib/util/panZoom.js';
-  import { renderAndPlaceDiagram } from '#lib/util/renderView.js';
-  import FontAwesome, { mayContainFontAwesome } from '#lib/components/FontAwesome.svelte';
-  import uniqueID from 'lodash-es/uniqueId';
+  import type { PlacedDiagram } from '#lib/util/renderView.js';
   import type { MermaidConfig } from 'mermaid';
+
+  interface EmbedTrigger {
+    pan?: { x: number; y: number };
+    zoom?: number;
+  }
 
   // Standalone, props-driven diagram canvas for the /embed widget.
   // Must never import the editor's state singleton: no localStorage, no URL
@@ -29,74 +33,41 @@
     zoom?: number;
   } = $props();
 
-  let container: HTMLDivElement | undefined = $state();
   let error = $state<string | undefined>();
-  let waitForFontAwesomeToLoad: FontAwesome['waitForFontAwesomeToLoad'] | undefined = $state();
+  const trigger = $derived<EmbedTrigger>({ pan, zoom });
+  const viewportKey = $derived(`${pan?.x ?? ''},${pan?.y ?? ''},${zoom ?? ''}`);
 
-  const renderDiagram = async (
-    currentCode: string,
-    currentConfig: MermaidConfig,
-    currentRough: boolean,
-    currentPan: { x: number; y: number } | undefined,
-    currentZoom: number | undefined
+  const handlePlaced = (
+    { graphDiv }: PlacedDiagram,
+    _renderTime: number,
+    { pan: currentPan, zoom: currentZoom }: EmbedTrigger
   ) => {
-    if (!container) {
-      return;
+    if (graphDiv) {
+      panZoomState.updateElement(graphDiv, { pan: currentPan, zoom: currentZoom });
     }
-    try {
-      if (mayContainFontAwesome(currentCode)) {
-        await waitForFontAwesomeToLoad?.();
-      }
-      const { graphDiv } = await renderAndPlaceDiagram({
-        code: currentCode,
-        config: currentConfig,
-        container,
-        rough: currentRough,
-        viewId: uniqueID('embed-graph-')
-      });
-      if (graphDiv) {
-        panZoomState.updateElement(graphDiv, { pan: currentPan, zoom: currentZoom });
-      }
-      error = undefined;
-    } catch (error_) {
-      console.error('embed render failed', error_);
-      error = error_ instanceof Error ? error_.message : String(error_);
-    }
+    error = undefined;
   };
 
-  // Queue renders to avoid racing when code/config change quickly. Each queued
-  // render is skipped if a newer one superseded it while it waited (latest wins).
-  let pendingRender = Promise.resolve();
-  let renderSeq = 0;
-  $effect(() => {
-    // Read every render input synchronously so prop updates re-trigger the effect.
-    const currentCode = code;
-    const currentConfig = config;
-    const currentRough = rough;
-    const currentPan = pan;
-    const currentZoom = zoom;
-    void container;
-    const seq = ++renderSeq;
-    pendingRender = pendingRender.then(() => {
-      if (seq !== renderSeq) {
-        return;
-      }
-      return renderDiagram(currentCode, currentConfig, currentRough, currentPan, currentZoom);
-    });
-  });
+  const handleError = (error_: unknown) => {
+    console.error('embed render failed', error_);
+    error = error_ instanceof Error ? error_.message : String(error_);
+  };
 </script>
 
-<FontAwesome bind:waitForFontAwesomeToLoad />
-
-<div
-  id="embed-view"
-  class={[
-    'h-full w-full',
-    grid && (dark ? 'grid-bg-dark' : 'grid-bg-light'),
-    error && 'opacity-50'
-  ]}>
-  <div id="embed-container" bind:this={container} class="h-full overflow-auto"></div>
-</div>
+<DiagramCanvas
+  {code}
+  {config}
+  {dark}
+  {grid}
+  {rough}
+  dimmed={Boolean(error)}
+  viewId="embed-view"
+  containerId="embed-container"
+  svgIdPrefix="embed-graph-"
+  renderKey={viewportKey}
+  triggerKey={trigger}
+  onPlaced={handlePlaced}
+  onError={handleError} />
 
 {#if error}
   <div
@@ -105,15 +76,3 @@
     {error}
   </div>
 {/if}
-
-<style>
-  .grid-bg-light {
-    background-size: 30px 30px;
-    background-image: radial-gradient(circle, #e4e4e48c 2px, #0000 2px);
-  }
-
-  .grid-bg-dark {
-    background-size: 30px 30px;
-    background-image: radial-gradient(circle, #46464646 2px, #0000 2px);
-  }
-</style>

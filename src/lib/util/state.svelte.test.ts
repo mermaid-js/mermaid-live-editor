@@ -5,13 +5,15 @@ import {
   clearDefaultThemeConfig,
   defaultState,
   inputState,
+  markRenderSettled,
   replaceInputState,
   toggleDarkTheme,
   updateCode,
   updateCodeStore,
   updateConfig,
   validatedState,
-  verifyState
+  verifyState,
+  waitForRender
 } from './state.svelte';
 
 // Runs `body` inside an effect and reports how often the effect (re-)runs.
@@ -229,5 +231,51 @@ describe('clearDefaultThemeConfig migration', () => {
     updateConfig('{ "theme": ');
     expect(() => clearDefaultThemeConfig()).not.toThrow();
     expect(inputState.mermaid).toBe('{ "theme": ');
+  });
+});
+
+describe('waitForRender / markRenderSettled', () => {
+  it('resolves once the target state version is marked settled', async () => {
+    const previousVersion = validatedState.version;
+    updateCodeStore({ panZoom: false });
+    let resolved = false;
+    const pending = waitForRender().then(() => {
+      resolved = true;
+    });
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    await vi.waitFor(() => expect(validatedState.version).toBeGreaterThan(previousVersion));
+    markRenderSettled(validatedState.version);
+    await pending;
+    expect(resolved).toBe(true);
+    updateCodeStore({ panZoom: true });
+  });
+
+  it('waits for managed-theme convergence triggered during validation', slow, async () => {
+    toggleDarkTheme(false);
+    updateConfig('{}');
+    updateCode(flowchart);
+    await waitForTheme('redux-color');
+    markRenderSettled(validatedState.version);
+
+    // Switch to pie (managed theme changes redux-color → default) and immediately wait.
+    updateCode(pie);
+    let resolved = false;
+    const pending = waitForRender().then(() => {
+      resolved = true;
+    });
+
+    // Wait for the pie diagram validation to trigger the managed-theme update.
+    await waitForTheme('default');
+    const themedVersion = validatedState.version;
+    // Settling the pre-theme version must not resolve waitForRender prematurely.
+    markRenderSettled(themedVersion - 1);
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    markRenderSettled(themedVersion);
+    await pending;
+    expect(resolved).toBe(true);
   });
 });

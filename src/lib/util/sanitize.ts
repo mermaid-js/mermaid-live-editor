@@ -2,6 +2,7 @@ import { defaultState } from '#lib/constants.js';
 import { get as lodashGet } from 'lodash-es';
 import type { MermaidConfig } from 'mermaid';
 import { defaultMermaidConfig } from './mermaid';
+import { formatJSON } from './serde';
 
 /**
  * Gets a list of paths that contain unsafe keys which might pose security risks.
@@ -65,15 +66,15 @@ export const stripConfigPaths = (config: MermaidConfig, paths: string[][]): void
     const pathToObject = [...unsafePath];
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- We know this exists since it was found in `findUnsafeConfigPaths`
     const lastKey = pathToObject.pop()!;
-    const lastObject = pathToObject.length === 0 ? config : lodashGet(config, pathToObject);
+    const lastObject = (
+      pathToObject.length === 0 ? config : lodashGet(config, pathToObject)
+    ) as Record<string, unknown>;
     // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- Copied from mermaid code
     delete lastObject[lastKey];
   }
 };
 
 export type Confirm = (message: string) => boolean;
-
-const formatConfig = (config: MermaidConfig): string => JSON.stringify(config, undefined, 2);
 
 const describePaths = (config: MermaidConfig, paths: string[][]): string =>
   paths
@@ -101,7 +102,7 @@ export const sanitizeConfig = (config: string | undefined, confirm: Confirm): st
   ) {
     stripConfigPaths(mermaidConfig, unsafePaths);
   }
-  return formatConfig(mermaidConfig);
+  return formatJSON(mermaidConfig);
 };
 
 /**
@@ -140,4 +141,4 @@ export const hasUnsafeConfig = (config: string): boolean => {
 
 /** String-in, string-out {@link silentlySanitizeConfig}. */
 export const stripUnsafeConfig = (config: string): string =>
-  formatConfig(silentlySanitizeConfig(config));
+  formatJSON(silentlySanitizeConfig(config));

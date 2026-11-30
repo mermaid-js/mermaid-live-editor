@@ -35,6 +35,8 @@ const serdes: Record<SerdeType, Serde> = {
   pako: pakoSerde
 };
 
+export const formatJSON = (data: unknown): string => JSON.stringify(data, undefined, 2);
+
 export const serializeState = (state: State, serde: SerdeType = 'pako'): string => {
   if (!(serde in serdes)) {
     throw new Error(`Unknown serde type: ${serde}`);

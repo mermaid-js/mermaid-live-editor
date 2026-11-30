@@ -20,7 +20,7 @@
   data-testid={TID.diagramDocumentationButton}
   href={doc.url}
   target="_blank"
-  title="View documentation for {doc.key.replace('Diagram', '')} diagram">
+  title="View documentation for {doc.key} diagram">
   <BookIcon />
   Docs
 </Button>

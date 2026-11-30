@@ -1,11 +1,10 @@
 <script lang="ts">
-  import PrivacyPolicyLink from '#lib/components/migration/PrivacyPolicyLink.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import { dismissEditorChooser } from '#lib/util/migration/domainMigration.js';
   import { asset } from '$app/paths';
-  import ArrowRight from 'lucide-svelte/icons/arrow-right';
-  import X from 'lucide-svelte/icons/x';
+  import ArrowRightIcon from '~icons/material-symbols/arrow-forward-rounded';
+  import CloseIcon from '~icons/material-symbols/close-rounded';
   import { createEditorChooserActions } from './editorChooserActions';
 
   interface Props {
@@ -74,7 +73,7 @@
         height="32" />
       <Dialog.Close
         class="flex size-11 items-center justify-center rounded-md text-[#6b6880] hover:text-[#17151f] focus-visible:ring-2 focus-visible:ring-ring focus-visible:outline-none sm:-my-1.5 sm:-mr-4 dark:text-[#9a98a8] dark:hover:text-white">
-        <X class="size-6 sm:size-5" strokeWidth={2} aria-hidden="true" />
+        <CloseIcon class="size-6 sm:size-5" aria-hidden="true" />
         <span class="sr-only">Close</span>
       </Dialog.Close>
     </div>
@@ -123,7 +122,7 @@
             ]}
             onclick={product.onclick}>
             {product.cta}
-            <ArrowRight class="size-4" aria-hidden="true" />
+            <ArrowRightIcon class="size-4" aria-hidden="true" />
           </button>
         </section>
       {/each}
@@ -135,8 +134,14 @@
       onclick={() => actions.dismiss('stayOnLive')}>
       Stay in mermaid.live
     </Button>
-    <div class="sm:mt-3">
-      <PrivacyPolicyLink />
+    <div class="text-center sm:mt-3">
+      <a
+        href="https://mermaid.ai/privacy-policy"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="text-sm text-foreground underline hover:text-accent">
+        mermaid.ai Privacy Policy
+      </a>
     </div>
   </Dialog.Content>
 </Dialog.Root>

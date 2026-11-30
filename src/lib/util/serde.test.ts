@@ -13,19 +13,19 @@ const verifySerde = (state: State, serde?: SerdeType): string => {
 describe('Serde tests', () => {
   it('should serialize and deserialize with default serde', () => {
     expect(verifySerde(defaultState)).toMatchInlineSnapshot(
-      `"pako:eNpVy8FqwkAQxvFXGeZUIXmBHAqatF6EevBk9DAkk-yiu7NMNohk8-4StdAeP_6_b8JGWsYCu6vcGkMa4VCdPADAui6N2iE6Gs6Q559pyxGceL4n2HxsBQYjIVjfr15-syAop93CGKKx_jK_Uvn8_3hOUNU7ClHC-W853CTBV233Rjz_L0aZE3zXHRUd5Q0plKRPghn2alssoo6coWN1tEycZswwkD-KuN-qMvYGi46uA2c4hpYiV5Z6pTeZHxYoVgU"`
+      `"pako:eNpVy7sKwkAQheFXGaZSSF4ghaDx0ghaWBkthjjJLro7y2RFJJt3lyiClofvPz3WcmEssLnJozakEQ7LkwcAmFelUdtFR90Z8nyWNhzBiedngsVkI9AZCcH6dvrpF2MEZb8dM4ZorL8OHyrf_53nBMtqSyFKOP_K4SEJVpXdG_H8L0aZE6yrhoqG8poUStJ3ghm2ai9YRL1zho7V0TixHzDDQP4o4r6qcm8NFg3dOh5eWW1OYw"`
     );
   });
 
   it('should serialize and deserialize with base64 serde', () => {
     expect(verifySerde(defaultState, 'base64')).toMatchInlineSnapshot(
-      `"base64:eyJjb2RlIjoiZmxvd2NoYXJ0IFREXG4gICAgQVtDaHJpc3RtYXNdIC0tPnxHZXQgbW9uZXl8IEIoR28gc2hvcHBpbmcpXG4gICAgQiAtLT4gQ3tMZXQgbWUgdGhpbmt9XG4gICAgQyAtLT58T25lfCBEW0xhcHRvcF1cbiAgICBDIC0tPnxUd298IEVbaVBob25lXVxuICAgIEMgLS0-fFRocmVlfCBGW2ZhOmZhLWNhciBDYXJdXG4gICIsImdyaWQiOnRydWUsIm1lcm1haWQiOiJ7fSIsInBhblpvb20iOnRydWUsInJvdWdoIjpmYWxzZSwidXBkYXRlRGlhZ3JhbSI6dHJ1ZX0"`
+      `"base64:eyJjb2RlIjoiZmxvd2NoYXJ0IFREXG4gICAgQVtDaHJpc3RtYXNdIC0tPnxHZXQgbW9uZXl8IEIoR28gc2hvcHBpbmcpXG4gICAgQiAtLT4gQ3tMZXQgbWUgdGhpbmt9XG4gICAgQyAtLT58T25lfCBEW0xhcHRvcF1cbiAgICBDIC0tPnxUd298IEVbaVBob25lXVxuICAgIEMgLS0-fFRocmVlfCBGW2ZhOmZhLWNhciBDYXJdXG4gICIsImdyaWQiOnRydWUsIm1lcm1haWQiOiJ7fSIsInBhblpvb20iOnRydWUsInJvdWdoIjpmYWxzZX0"`
     );
   });
 
   it('should serialize and deserialize with pako serde', () => {
     expect(verifySerde(defaultState, 'pako')).toMatchInlineSnapshot(
-      `"pako:eNpVy8FqwkAQxvFXGeZUIXmBHAqatF6EevBk9DAkk-yiu7NMNohk8-4StdAeP_6_b8JGWsYCu6vcGkMa4VCdPADAui6N2iE6Gs6Q559pyxGceL4n2HxsBQYjIVjfr15-syAop93CGKKx_jK_Uvn8_3hOUNU7ClHC-W853CTBV233Rjz_L0aZE3zXHRUd5Q0plKRPghn2alssoo6coWN1tEycZswwkD-KuN-qMvYGi46uA2c4hpYiV5Z6pTeZHxYoVgU"`
+      `"pako:eNpVy7sKwkAQheFXGaZSSF4ghaDx0ghaWBkthjjJLro7y2RFJJt3lyiClofvPz3WcmEssLnJozakEQ7LkwcAmFelUdtFR90Z8nyWNhzBiedngsVkI9AZCcH6dvrpF2MEZb8dM4ZorL8OHyrf_53nBMtqSyFKOP_K4SEJVpXdG_H8L0aZE6yrhoqG8poUStJ3ghm2ai9YRL1zho7V0TixHzDDQP4o4r6qcm8NFg3dOh5eWW1OYw"`
     );
   });
 
