@@ -3,6 +3,7 @@ import tidyTreeLayouts from '@mermaid-js/layout-tidy-tree';
 import zenuml from '@mermaid-js/mermaid-zenuml';
 import type { MermaidConfig, RenderResult } from 'mermaid';
 import mermaid from 'mermaid';
+import { describeDiagram } from './diagramTypes';
 
 // ELK ships bundled with mermaid 12 and is registered automatically.
 mermaid.registerLayoutLoaders(tidyTreeLayouts);
@@ -35,20 +36,6 @@ export const prefetchDiagram = async (code: string): Promise<void> => {
  */
 export const defaultMermaidConfig = mermaid.mermaidAPI.defaultConfig ?? {};
 
-// Detector ids (what `mermaid.parse` reports as diagramType) whose config
-// section is named differently. Every other id shares its section's name, and
-// ids without a section at all (wardley, zenuml) use the global defaults.
-const CONFIG_SECTION_ALIASES: Record<string, string> = {
-  classDiagram: 'class',
-  'flowchart-elk': 'flowchart',
-  'flowchart-v2': 'flowchart',
-  railroadAbnf: 'railroad',
-  railroadEbnf: 'railroad',
-  railroadPeg: 'railroad',
-  stateDiagram: 'state',
-  xychart: 'xyChart'
-};
-
 const themeOfSection = (section: unknown): string | undefined => {
   if (section && typeof section === 'object' && 'theme' in section) {
     const { theme } = section as { theme?: unknown };
@@ -63,7 +50,8 @@ const globalDefaultTheme: string = defaultMermaidConfig.theme ?? 'default';
 
 /** Mermaid's own default theme for a diagram type: its config section's, else the global one. */
 export const getDefaultTheme = (diagramType: string): string => {
-  const key = CONFIG_SECTION_ALIASES[diagramType] ?? diagramType;
+  const info = describeDiagram(diagramType);
+  const key = info?.configSection ?? info?.id ?? diagramType;
   const section = (defaultMermaidConfig as Record<string, unknown>)[key];
   return themeOfSection(section) ?? globalDefaultTheme;
 };

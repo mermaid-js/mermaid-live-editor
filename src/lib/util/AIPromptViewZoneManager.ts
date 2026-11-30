@@ -3,7 +3,6 @@ import type * as monaco from 'monaco-editor';
 export class AIPromptViewZoneManager {
   private editor: monaco.editor.IStandaloneCodeEditor | null = null;
   private viewZoneId: string | null = null;
-  private viewZoneNode: HTMLElement | null = null;
   private viewZone: monaco.editor.IViewZone | null = null;
   private topPopupSpace = 8;
 
@@ -14,8 +13,6 @@ export class AIPromptViewZoneManager {
   public show(lineNumber: number, node: HTMLElement, height: number): void {
     if (!this.editor) return;
 
-    this.viewZoneNode = node;
-
     this.editor.changeViewZones((changeAccessor) => {
       if (this.viewZoneId) {
         changeAccessor.removeZone(this.viewZoneId);
@@ -25,7 +22,7 @@ export class AIPromptViewZoneManager {
       domNode.style.top = '0px';
       domNode.style.paddingTop = '8px';
       domNode.style.paddingBottom = '0px';
-      domNode.appendChild(this.viewZoneNode as Node);
+      domNode.appendChild(node);
 
       this.viewZone = {
         afterLineNumber: lineNumber,
@@ -58,10 +55,6 @@ export class AIPromptViewZoneManager {
         this.viewZone = null;
       }
     });
-
-    if (this.viewZoneNode) {
-      this.viewZoneNode = null;
-    }
   }
 
   public destroy(): void {

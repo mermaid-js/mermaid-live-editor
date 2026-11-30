@@ -5,7 +5,6 @@
   import { logMermaidChartClick } from '#lib/util/stats.js';
   import { AIPromptViewZoneManager } from '#lib/util/AIPromptViewZoneManager.js';
   import { initEditor } from '#lib/util/monacoExtra.js';
-  import { errorDebug } from '#lib/util/util.js';
   import { mode } from 'mode-watcher';
   import * as monaco from 'monaco-editor';
   import monacoEditorWorker from 'monaco-editor/editor/editor.worker?worker';
@@ -29,7 +28,6 @@
   let currentText = '';
   let isUpdatingFromState = false;
   let showPopup = $state(false);
-  let popupPosition = $state({ top: 0, lineNumber: 0 });
   let decorationsCollection: monaco.editor.IEditorDecorationsCollection | undefined;
   let input = $state('');
   let lastMouseLine = 0;
@@ -87,13 +85,9 @@
 
   const toggleAIPopup = (lineNumber: number) => {
     if (!divElement || !aiPromptPopupElement) return;
-    popupPosition = {
-      top: 0,
-      lineNumber
-    };
     showPopup = !showPopup;
     if (showPopup) {
-      aiPromptManager.show(popupPosition.lineNumber, aiPromptPopupElement, 100);
+      aiPromptManager.show(lineNumber, aiPromptPopupElement, 100);
       editor?.setSelection(new monaco.Range(0, 0, 0, 0));
     } else {
       aiPromptManager.hide();
@@ -127,7 +121,6 @@
     });
 
     initEditor(monaco);
-    errorDebug();
     editor = monaco.editor.create(divElement, editorOptions);
     aiPromptManager.setEditor(editor);
     decorationsCollection = editor.createDecorationsCollection([]);

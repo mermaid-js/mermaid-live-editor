@@ -2,9 +2,8 @@ import { C, defaultState } from '#lib/constants.js';
 import type { State } from '#lib/types.js';
 import type { MermaidConfig } from 'mermaid';
 import { MCBaseURL } from './env';
-import { isOnMermaidAI } from './migration/domainMigration';
 import { silentlySanitizeConfig } from './sanitize';
-import { deserializeState, serializeState } from './serde';
+import { deserializeState, formatJSON, serializeState } from './serde';
 
 /** Widget chrome appearance — the independent axis from the diagram theme/look. */
 export type EmbedMode = 'dark' | 'light';
@@ -157,7 +156,7 @@ const buildEditState = (settings: EmbedSettings): State => {
     ...defaultState,
     code: settings.code,
     grid: settings.grid,
-    mermaid: JSON.stringify(settings.config, undefined, 2),
+    mermaid: formatJSON(settings.config),
     pan: settings.pan,
     rough: settings.rough,
     zoom: settings.zoom
@@ -176,6 +175,5 @@ export const buildEditUrl = (serialized: string, editBase: string): string => {
 
 /** "Save in Mermaid Chart" link → mermaid.ai, carrying the serialized state. */
 export const buildSaveUrl = (serialized: string): string => {
-  const utmSource = isOnMermaidAI() ? C.aiLiveEditor : C.utmSource;
-  return `${MCBaseURL}/app/plugin/save?state=${encodeURIComponent(serialized)}&utm_source=${utmSource}&utm_medium=embed`;
+  return `${MCBaseURL}/app/plugin/save?state=${encodeURIComponent(serialized)}&utm_source=${C.utmSource}&utm_medium=embed`;
 };

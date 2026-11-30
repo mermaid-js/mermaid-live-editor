@@ -71,13 +71,6 @@
   };
 
   let imageSizeMode: ImageSizeMode = $state('auto');
-
-  $effect(() => {
-    if (!imageSizeMode) {
-      imageSizeMode = 'auto';
-    }
-  });
-
   let imageSizeValue = $state(1080);
 
   const isNetlify = browser && window.location.host.includes('netlify');
@@ -104,7 +97,15 @@
   <div class="flex min-w-fit flex-col gap-2 p-2">
     <div class="flex w-full items-center gap-2 py-2 whitespace-nowrap">
       PNG size
-      <ToggleGroup.Root type="single" variant="outline" bind:value={imageSizeMode}>
+      <ToggleGroup.Root
+        type="single"
+        variant="outline"
+        bind:value={imageSizeMode}
+        onValueChange={(value) => {
+          if (!value) {
+            imageSizeMode = 'auto';
+          }
+        }}>
         <ToggleGroup.Item value="auto">Auto</ToggleGroup.Item>
         <ToggleGroup.Item value="width">Width</ToggleGroup.Item>
         <ToggleGroup.Item value="height">Height</ToggleGroup.Item>

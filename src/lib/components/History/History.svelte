@@ -1,6 +1,7 @@
 <script lang="ts">
   import Card from '#lib/components/Card/Card.svelte';
   import type { HistoryEntry, HistoryType, State, Tab } from '#lib/types.js';
+  import { downloadBlob, pickFile } from '#lib/util/browserFile.js';
   import { ingestHistoryFile } from '#lib/util/fileLoaders/ingest.js';
   import { notify, prompt } from '#lib/util/notify.js';
   import { serializeState } from '#lib/util/serde.js';
@@ -76,24 +77,12 @@
   const downloadHistory = () => {
     const data = historyState.entries;
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `mermaid-history-${dayjs().format('YYYY-MM-DD-HHmmss')}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(`mermaid-history-${dayjs().format('YYYY-MM-DD-HHmmss')}.json`, blob);
     logEvent('history', { action: 'download' });
   };
 
   const uploadHistory = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'application/json';
-    input.addEventListener('change', async ({ target }: Event) => {
-      const file = (target as HTMLInputElement)?.files?.[0];
-      if (!file) {
-        return;
-      }
+    pickFile('application/json', async (file) => {
       let data: HistoryEntry[];
       try {
         data = ingestHistoryFile(await file.text(), browserIngestAdapters);
@@ -105,7 +94,6 @@
       const { restored, invalid, duplicates } = restoreEntries(data);
       notify(`${restored} restored, ${duplicates} duplicate, ${invalid} invalid.`);
     });
-    input.click();
   };
 
   const saveHistory = () => {
@@ -121,7 +109,7 @@
   };
 
   const restoreHistoryItem = (state: State): void => {
-    replaceInputState({ ...state, updateDiagram: true });
+    replaceInputState(state);
   };
 
   // Absolute editor URL for an entry, so the link can be opened in a new tab or copied.
@@ -142,14 +130,18 @@
         variant="ghost"
         id="uploadHistory"
         onclick={uploadHistory}
-        title="Upload history"><UploadIcon /></Button>
+        title="Upload history">
+        <UploadIcon />
+      </Button>
       {#if historyState.entries.length > 0}
         <Button
           id="downloadHistory"
           size="icon"
           variant="ghost"
           onclick={downloadHistory}
-          title="Download history"><DownloadIcon /></Button>
+          title="Download history">
+          <DownloadIcon />
+        </Button>
       {/if}
       <Separator orientation="vertical" />
       <Button
@@ -157,7 +149,9 @@
         size="icon"
         variant="ghost"
         onclick={saveHistory}
-        title="Save current state"><SaveIcon /></Button>
+        title="Save current state">
+        <SaveIcon />
+      </Button>
       {#if historyState.mode !== 'loader'}
         <Button
           id="clearHistory"
@@ -165,7 +159,9 @@
           variant="ghost"
           class="hover:text-destructive"
           onclick={clearAll}
-          title="Delete all saved states"><TrashAltIcon /></Button>
+          title="Delete all saved states">
+          <TrashAltIcon />
+        </Button>
       {/if}
     </div>
   {/snippet}
@@ -182,7 +178,9 @@
                     target="_blank"
                     rel="noopener"
                     title="Open revision in new tab"
-                    class="min-w-0 truncate text-blue-500 hover:underline">{name}</a>
+                    class="min-w-0 truncate text-blue-500 hover:underline">
+                    {name}
+                  </a>
                 {:else if editingId === id}
                   <input
                     class="min-w-0 flex-1 rounded border px-1 text-sm"

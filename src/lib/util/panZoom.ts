@@ -153,10 +153,6 @@ export class PanZoomState {
       this.pzoom.disableZoom();
       this.pzoom.disablePan();
     }
-
-    if (pan === undefined && zoom === undefined) {
-      this.reset();
-    }
   }
 
   public restorePanZoom(pan: Point, zoom: number) {

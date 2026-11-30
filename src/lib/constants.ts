@@ -35,7 +35,6 @@ export const TID = {
 } as const;
 
 export const C = {
-  aiLiveEditor: 'ai_live_editor',
   editorChooserDismissedKey: 'mermaid-editor-chooser-dismissed',
   livePreviewParam: 'live',
   livePreviewSessionKey: 'mermaid-live-preview-session',
@@ -69,6 +68,5 @@ export const defaultState: State = {
   // Empty on purpose: mermaid picks its own theme, look and layout per diagram type.
   mermaid: '{}',
   panZoom: true,
-  rough: false,
-  updateDiagram: true
+  rough: false
 };
