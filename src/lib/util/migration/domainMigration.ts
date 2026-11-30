@@ -2,24 +2,26 @@ import { C } from '#lib/constants.js';
 import { env } from '#lib/util/env.js';
 
 const mermaidAiDomain = 'mermaid.ai';
+const mermaidJsOrgDomain = 'mermaid.js.org';
 const mermaidLiveDomain = 'mermaid.live';
 const netlifyPreviewDomain = 'netlify.app';
+const mermaidReferrerDomains = [mermaidAiDomain, mermaidJsOrgDomain, mermaidLiveDomain] as const;
+
+/** Checks whether `hostname` equals `domain` or is a subdomain of it. */
+export const matchesDomain = (hostname: string, domain: string): boolean =>
+  hostname === domain || hostname.endsWith(`.${domain}`);
 
 /**
  * Check if we're on mermaid.ai
  */
-export const isOnMermaidAI = (): boolean => {
-  const domain = window.location.hostname;
-  return domain === mermaidAiDomain || domain.endsWith(`.${mermaidAiDomain}`);
-};
+export const isOnMermaidAI = (): boolean =>
+  matchesDomain(window.location.hostname, mermaidAiDomain);
 
 /**
  * Check if we're on mermaid.live
  */
-export const isOnMermaidLive = (): boolean => {
-  const domain = window.location.hostname;
-  return domain === mermaidLiveDomain || domain.endsWith(`.${mermaidLiveDomain}`);
-};
+export const isOnMermaidLive = (): boolean =>
+  matchesDomain(window.location.hostname, mermaidLiveDomain);
 
 /**
  * Check if we're on a Netlify preview/staging deploy (*.netlify.app).
@@ -27,6 +29,10 @@ export const isOnMermaidLive = (): boolean => {
 const isOnNetlifyPreview = (): boolean => {
   return window.location.hostname.endsWith(`.${netlifyPreviewDomain}`);
 };
+
+/** Returns the UTM source for the current host (`ai_live_editor` on mermaid.ai, else `mermaid_live_editor`). */
+export const getUTMSource = (): string =>
+  typeof window !== 'undefined' && isOnMermaidAI() ? C.aiLiveEditor : C.utmSource;
 
 /**
  * Check if the current URL has pako data (diagram content from a shared link).
@@ -39,21 +45,14 @@ const hasPakoData = (): boolean => {
 };
 
 /**
- * Check if the user arrived from a known Mermaid domain (mermaid.ai or mermaid.js.org).
+ * Check if the user arrived from a known Mermaid domain (mermaid.ai, mermaid.js.org, or mermaid.live).
  */
 const isReferredFromMermaid = (): boolean => {
   try {
     const referrer = document.referrer;
     if (!referrer) return false;
     const hostname = new URL(referrer).hostname;
-    return (
-      hostname === 'mermaid.ai' ||
-      hostname.endsWith('.mermaid.ai') ||
-      hostname === 'mermaid.js.org' ||
-      hostname.endsWith('.mermaid.js.org') ||
-      hostname === 'mermaid.live' ||
-      hostname.endsWith('.mermaid.live')
-    );
+    return mermaidReferrerDomains.some((domain) => matchesDomain(hostname, domain));
   } catch {
     return false;
   }

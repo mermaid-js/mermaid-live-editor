@@ -2,8 +2,8 @@ import type { HistoryEntry, HistoryType, Optional, State } from '#lib/types.js';
 import { persisted, readJSON, type Persisted } from '#lib/util/persist.svelte.js';
 import { inputState } from '#lib/util/state.svelte.js';
 import { logEvent } from '#lib/util/stats.js';
+import { createUUID } from '#lib/util/uuid.js';
 import { generateSlug } from 'random-word-slugs';
-import { v4 as uuidV4 } from 'uuid';
 
 const MAX_AUTO_HISTORY_LENGTH = 30;
 const AUTO_SAVE_INTERVAL = 60_000;
@@ -49,13 +49,13 @@ export const setMode = (next: HistoryType): void => {
   mode.value = next;
 };
 
-// Dedup key: only the fields that define the diagram, so volatile/view-only
-// fields (renderCount, pan/zoom, …) don't count as a change.
+// Dedup key: only the fields that define the diagram, so view-only
+// fields (pan/zoom, grid, …) don't count as a change.
 export const stateKey = (state: State): string =>
   JSON.stringify({ code: state.code, mermaid: state.mermaid });
 
 const createEntry = (state: State, type: 'auto' | 'manual'): HistoryEntry => ({
-  id: uuidV4(),
+  id: createUUID(),
   name: generateSlug(2),
   state,
   time: Date.now(),
@@ -88,7 +88,7 @@ export const addAutoEntry = (state: State): boolean =>
 // Replaces the in-memory revisions (e.g. when a gist is loaded), assigning ids.
 export const setLoaderEntries = (entries: Optional<HistoryEntry, 'id'>[]): void => {
   loader = entries.map((entry) =>
-    entry.id ? (entry as HistoryEntry) : { ...entry, id: uuidV4() }
+    entry.id ? (entry as HistoryEntry) : { ...entry, id: createUUID() }
   );
 };
 
@@ -157,7 +157,7 @@ export const restoreEntries = (data: HistoryEntry[]): RestoreResult => {
 };
 
 const setIDs = (entries: HistoryEntry[]): HistoryEntry[] =>
-  entries.map((entry) => (entry.id ? entry : { ...entry, id: uuidV4() }));
+  entries.map((entry) => (entry.id ? entry : { ...entry, id: createUUID() }));
 
 // One-time migration: re-reads localStorage so entries written by an older
 // version get ids, then persists and updates the reactive state.

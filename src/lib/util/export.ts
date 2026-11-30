@@ -1,7 +1,12 @@
-import { waitForRender } from '#lib/util/autoSync.js';
-import { inputState, updateCodeStore, validatedState } from '#lib/util/state.svelte.js';
+import { triggerDownload } from '#lib/util/browserFile.js';
+import { formatTimestamp } from '#lib/util/format.js';
+import {
+  inputState,
+  updateCodeStore,
+  validatedState,
+  waitForRender
+} from '#lib/util/state.svelte.js';
 import { version as FAVersion } from '@fortawesome/fontawesome-free/package.json';
-import dayjs from 'dayjs';
 import { toBase64 } from 'js-base64';
 
 const FONT_AWESOME_URL = `https://cdnjs.cloudflare.com/ajax/libs/font-awesome/${FAVersion}/css/all.min.css`;
@@ -13,8 +18,7 @@ export interface ImageSize {
 }
 type Exporter = (context: CanvasRenderingContext2D, image: HTMLImageElement) => () => void;
 
-const getFileName = (extension: string) =>
-  `mermaid-diagram-${dayjs().format('YYYY-MM-DD-HHmmss')}.${extension}`;
+const getFileName = (extension: string) => `mermaid-diagram-${formatTimestamp()}.${extension}`;
 
 /**
  * Fix text clipping in exported SVG for hand-drawn (rough) mode.
@@ -86,17 +90,8 @@ const getBase64SVG = (svg?: HTMLElement, width?: number, height?: number): strin
 ${svgString}`);
 };
 
-const simulateDownload = (download: string, href: string): void => {
-  const a = document.createElement('a');
-  a.download = download;
-  a.href = href;
-  a.click();
-  a.remove();
-};
-
 const exportImage = async (exporter: Exporter, { mode, size }: ImageSize) => {
   updateCodeStore({ panZoom: false });
-  await new Promise((resolve) => setTimeout(resolve, 1000));
   await waitForRender();
   const canvas = document.createElement('canvas');
   const svg = document.querySelector<HTMLElement>('#container svg');
@@ -154,7 +149,7 @@ const downloadImage: Exporter = (context, image) => {
   return () => {
     const { canvas } = context;
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
-    simulateDownload(
+    triggerDownload(
       getFileName('png'),
       canvas.toDataURL('image/png').replace('image/png', 'image/octet-stream')
     );
@@ -194,12 +189,12 @@ export const downloadPNG = (size: ImageSize = { mode: 'auto', size: 0 }) =>
 // The diagram source, as the .mmd file mermaid's CLI and editor plugins use.
 // Reads the input state so it never lags behind what the editor shows.
 export const downloadMMD = () => {
-  simulateDownload(
+  triggerDownload(
     getFileName('mmd'),
     `data:text/plain;charset=utf-8,${encodeURIComponent(inputState.code)}`
   );
 };
 
 export const downloadSVG = () => {
-  simulateDownload(getFileName('svg'), `data:image/svg+xml;base64,${getBase64SVG()}`);
+  triggerDownload(getFileName('svg'), `data:image/svg+xml;base64,${getBase64SVG()}`);
 };

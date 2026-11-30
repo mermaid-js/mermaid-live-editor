@@ -12,10 +12,6 @@ export interface MarkerData {
   endColumn: number;
 }
 
-export interface TabEvents {
-  select: Tab;
-}
-
 export interface Tab {
   id: string;
   title: string;
@@ -25,10 +21,8 @@ export interface Tab {
 export interface State {
   code: string;
   mermaid: string;
-  updateDiagram: boolean;
   rough: boolean;
   // All new options must be optional, as users would have old states saved
-  renderCount?: number;
   panZoom?: boolean;
   grid?: boolean;
   editorMode?: EditorMode;

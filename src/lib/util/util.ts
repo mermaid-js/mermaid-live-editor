@@ -1,11 +1,11 @@
 import { setLoaderEntries } from '#lib/components/History/historyState.svelte.js';
-import { C } from '#lib/constants.js';
 import type { State } from '#lib/types.js';
 import { MCBaseURL } from './env';
 import { ingestHash, ingestLocation, type IngestAdapters } from './fileLoaders/ingest';
+import { formatJSON } from './format';
 import { deserializeState } from './serde';
 import { initLoading } from './loading.svelte';
-import { isOnMermaidAI } from './migration/domainMigration';
+import { getUTMSource } from './migration/domainMigration';
 import { applyMigrations } from './migrations.svelte';
 import { initURLSubscription, updateCodeStore, verifyState } from './state.svelte';
 import { getAnalyticsSafeUrl, initAnalytics, plausible } from './stats';
@@ -30,7 +30,7 @@ export const browserIngestAdapters: IngestAdapters = {
 };
 
 const applyIncoming = (state: Partial<State> | undefined): void => {
-  updateCodeStore({ ...state, updateDiagram: true });
+  updateCodeStore(state ?? {});
 };
 
 /** Loads the diagram in the URL hash, e.g. after the user edits or pastes a new link. */
@@ -69,9 +69,7 @@ export const initHandler = async (): Promise<void> => {
   verifyState();
 };
 
-export const isMac = navigator.platform.toUpperCase().includes('MAC');
-export const cmdKey = isMac ? 'Cmd' : 'Ctrl';
-export { MCBaseURL };
+export { formatJSON, getUTMSource, MCBaseURL };
 
 const buildUtmParams = ({
   utmCampaign,
@@ -122,18 +120,6 @@ export const getContactSalesUrl = (): string => {
   return `${MCBaseURL}/contact-us?${params.toString()}`;
 };
 
-let count = 0;
-export const errorDebug = (limit = 1000) => {
-  count += 1;
-  if (count > limit) {
-    console.log(count, limit);
-    // eslint-disable-next-line no-debugger
-    debugger;
-  }
-};
-
-export const formatJSON = (data: unknown): string => JSON.stringify(data, undefined, 2);
-
 export const copyToClipboard = async (text: string) => {
   try {
     await navigator.clipboard.writeText(text);
@@ -164,10 +150,3 @@ function fallbackCopyToClipboard(text: string) {
     textArea.remove();
   }
 }
-
-export const getUTMSource = (): string => {
-  if (typeof window !== 'undefined' && isOnMermaidAI()) {
-    return C.aiLiveEditor;
-  }
-  return C.utmSource;
-};

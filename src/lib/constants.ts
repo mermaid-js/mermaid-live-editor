@@ -69,6 +69,5 @@ export const defaultState: State = {
   // Empty on purpose: mermaid picks its own theme, look and layout per diagram type.
   mermaid: '{}',
   panZoom: true,
-  rough: false,
-  updateDiagram: true
+  rough: false
 };

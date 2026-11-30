@@ -1,14 +1,14 @@
 <script lang="ts">
   import Card from '#lib/components/Card/Card.svelte';
   import type { HistoryEntry, HistoryType, State, Tab } from '#lib/types.js';
+  import { downloadBlob, pickFile } from '#lib/util/browserFile.js';
   import { ingestHistoryFile } from '#lib/util/fileLoaders/ingest.js';
+  import { formatRelativeTime, formatTimestamp } from '#lib/util/format.js';
   import { notify, prompt } from '#lib/util/notify.js';
   import { serializeState } from '#lib/util/serde.js';
   import { inputState, replaceInputState } from '#lib/util/state.svelte.js';
   import { logEvent } from '#lib/util/stats.js';
   import { browserIngestAdapters } from '#lib/util/util.js';
-  import dayjs from 'dayjs';
-  import dayjsRelativeTime from 'dayjs/plugin/relativeTime';
   import BookmarkIcon from '~icons/material-symbols/bookmark-outline-rounded';
   import TrashAltIcon from '~icons/material-symbols/delete-outline-rounded';
   import DownloadIcon from '~icons/material-symbols/download-rounded';
@@ -30,8 +30,6 @@
     restoreEntries,
     setMode
   } from './historyState.svelte';
-
-  dayjs.extend(dayjsRelativeTime);
 
   const baseTabs: Tab[] = [
     { id: 'manual', title: 'Saved', icon: BookmarkIcon },
@@ -76,24 +74,12 @@
   const downloadHistory = () => {
     const data = historyState.entries;
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `mermaid-history-${dayjs().format('YYYY-MM-DD-HHmmss')}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    downloadBlob(`mermaid-history-${formatTimestamp()}.json`, blob);
     logEvent('history', { action: 'download' });
   };
 
   const uploadHistory = () => {
-    const input = document.createElement('input');
-    input.type = 'file';
-    input.accept = 'application/json';
-    input.addEventListener('change', async ({ target }: Event) => {
-      const file = (target as HTMLInputElement)?.files?.[0];
-      if (!file) {
-        return;
-      }
+    pickFile('application/json', async (file) => {
       let data: HistoryEntry[];
       try {
         data = ingestHistoryFile(await file.text(), browserIngestAdapters);
@@ -105,7 +91,6 @@
       const { restored, invalid, duplicates } = restoreEntries(data);
       notify(`${restored} restored, ${duplicates} duplicate, ${invalid} invalid.`);
     });
-    input.click();
   };
 
   const saveHistory = () => {
@@ -121,7 +106,7 @@
   };
 
   const restoreHistoryItem = (state: State): void => {
-    replaceInputState({ ...state, updateDiagram: true });
+    replaceInputState(state);
   };
 
   // Absolute editor URL for an entry, so the link can be opened in a new tab or copied.
@@ -219,7 +204,7 @@
 
             <div class="flex items-center gap-2">
               <span class="text-sm whitespace-nowrap text-primary-foreground/50">
-                {dayjs(time).fromNow()}
+                {formatRelativeTime(time)}
               </span>
               <Button
                 href={openUrl}

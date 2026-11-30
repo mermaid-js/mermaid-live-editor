@@ -15,9 +15,10 @@ const loadAt = async (now: string) => {
   return await import('./promo.svelte');
 };
 
-const activeIdAt = async (now: string) => (await loadAt(now)).getActivePromotion()?.id;
+const activeAt = async (now: string) => (await loadAt(now)).getActivePromotion();
+const activeIdAt = async (now: string) => (await activeAt(now))?.id;
 
-describe('November Mermaid Flow promotion', () => {
+describe('promotion scheduling and dismissal', () => {
   beforeEach(() => {
     vi.useFakeTimers();
     localStorage.clear();
@@ -40,9 +41,26 @@ describe('November Mermaid Flow promotion', () => {
     expect(await activeIdAt('2027-01-01T00:00:01-08:00')).toBe('promo-april-2025');
   });
 
-  it('shows JS26 while the Flow banner is dismissed', async () => {
+  it('returns undefined when no promotion is active', async () => {
+    expect(await activeIdAt('2029-01-01T00:00:00Z')).toBeUndefined();
+  });
+
+  it('shows JS26 while the Flow banner is dismissed and restores it after hideDurationMs', async () => {
     const promo = await loadAt('2026-11-23T12:00:00-08:00');
     promo.dismissPromotion('promo-november-flow');
+
     expect(promo.getActivePromotion()?.id).toBe('promo-js-2026');
+    expect(await activeIdAt('2026-11-29T12:00:00-08:00')).toBe('promo-js-2026');
+    expect(await activeIdAt('2026-11-30T12:00:01-08:00')).toBe('promo-november-flow');
+  });
+
+  it('builds banner URLs with utm_source and utm_medium', async () => {
+    const evergreen = await activeAt('2027-01-01T00:00:01-08:00');
+    expect(evergreen?.items).toHaveLength(3);
+    const url = new URL(evergreen?.items[0].href() ?? '');
+    expect(url.pathname).toBe('/mermaid-ai');
+    expect(url.searchParams.get('utm_source')).toBe('mermaid_live_editor');
+    expect(url.searchParams.get('utm_medium')).toBe('banner_ad');
+    expect(url.searchParams.get('utm_campaign')).toBe('aibundle');
   });
 });

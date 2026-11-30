@@ -1,8 +1,9 @@
-import { C, defaultState } from '#lib/constants.js';
+import { defaultState } from '#lib/constants.js';
 import type { State } from '#lib/types.js';
 import type { MermaidConfig } from 'mermaid';
 import { MCBaseURL } from './env';
-import { isOnMermaidAI } from './migration/domainMigration';
+import { formatJSON } from './format';
+import { getUTMSource } from './migration/domainMigration';
 import { silentlySanitizeConfig } from './sanitize';
 import { deserializeState, serializeState } from './serde';
 
@@ -157,7 +158,7 @@ const buildEditState = (settings: EmbedSettings): State => {
     ...defaultState,
     code: settings.code,
     grid: settings.grid,
-    mermaid: JSON.stringify(settings.config, undefined, 2),
+    mermaid: formatJSON(settings.config),
     pan: settings.pan,
     rough: settings.rough,
     zoom: settings.zoom
@@ -176,6 +177,6 @@ export const buildEditUrl = (serialized: string, editBase: string): string => {
 
 /** "Save in Mermaid Chart" link → mermaid.ai, carrying the serialized state. */
 export const buildSaveUrl = (serialized: string): string => {
-  const utmSource = isOnMermaidAI() ? C.aiLiveEditor : C.utmSource;
+  const utmSource = getUTMSource();
   return `${MCBaseURL}/app/plugin/save?state=${encodeURIComponent(serialized)}&utm_source=${utmSource}&utm_medium=embed`;
 };

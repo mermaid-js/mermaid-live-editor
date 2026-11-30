@@ -1,19 +1,20 @@
 import { defaultState } from '#lib/constants.js';
 import type { ErrorHash, MarkerData, State, ValidatedState } from '#lib/types.js';
 import { resolve } from '$app/paths';
-import { debounce } from 'lodash-es';
 import type { MermaidConfig } from 'mermaid';
 import { untrack } from 'svelte';
-import { env } from './env';
+import { debounce } from './debounce';
+import { env, MCBaseURL } from './env';
 import {
   extractErrorLineText,
   findMostRelevantLineNumber,
   replaceLineNumberInErrorMessage
 } from './errorHandling';
+import { formatJSON } from './format';
 import { darkVariantOf, getDefaultTheme, isManagedTheme, parse } from './mermaid';
+import { getUTMSource } from './migration/domainMigration';
 import { readJSON, writeJSON } from './persist.svelte';
 import { pakoSerde, serializeState } from './serde';
-import { errorDebug, formatJSON, getUTMSource, MCBaseURL } from './util';
 
 export { defaultState };
 
@@ -48,6 +49,38 @@ let validatedCurrent = $state.raw<ValidatedState>(
 
 let lastDiagramType = '';
 let processingVersion = 0;
+let validatedVersion = $state(0);
+let settledRenderVersion = 0;
+let renderWaiters: { resolve: () => void; target: number }[] = [];
+
+export const markRenderSettled = (version: number): void => {
+  if (version > settledRenderVersion) {
+    settledRenderVersion = version;
+  }
+  if (renderWaiters.length === 0) {
+    return;
+  }
+  const remaining: typeof renderWaiters = [];
+  for (const waiter of renderWaiters) {
+    if (settledRenderVersion >= waiter.target) {
+      waiter.resolve();
+    } else {
+      remaining.push(waiter);
+    }
+  }
+  renderWaiters = remaining;
+};
+
+/** Resolves once the diagram view has finished rendering the latest state update. */
+export const waitForRender = (): Promise<void> => {
+  const target = processingVersion;
+  if (settledRenderVersion >= target) {
+    return Promise.resolve();
+  }
+  return new Promise((resolve) => {
+    renderWaiters.push({ resolve, target });
+  });
+};
 
 const processState = async (state: State) => {
   const processed = validatedStateOf(state, '');
@@ -59,7 +92,6 @@ const processState = async (state: State) => {
     JSON.parse(state.mermaid);
   } catch (error) {
     processed.error = error as Error;
-    errorDebug();
     console.error(error);
     if (error && typeof error === 'object' && 'hash' in error) {
       try {
@@ -126,6 +158,7 @@ const validate = (): void => {
       lastDiagramType = processed.diagramType;
     }
     validatedCurrent = processed;
+    validatedVersion = version;
     updateHash?.(processed.serialized);
     syncManagedTheme(processed.diagramType);
   });
@@ -186,6 +219,9 @@ const update = (mutate: (state: State) => void, options: UpdateOptions = {}): vo
 export const validatedState = {
   get current(): ValidatedState {
     return validatedCurrent;
+  },
+  get version(): number {
+    return validatedVersion;
   }
 };
 
@@ -236,38 +272,29 @@ export const urls = {
   }
 };
 
-let renderCount = 0;
-const applyPartial = (state: State, newState: Partial<State>): void => {
-  renderCount++;
-  Object.assign(state, newState, { renderCount });
-};
-
 export const updateCodeStore = (newState: Partial<State>): void => {
-  update((state) => applyPartial(state, newState));
+  update((state) => {
+    Object.assign(state, newState);
+  });
 };
 
 export const updateCode = (
   code: string,
-  {
-    updateDiagram = false,
-    resetPanZoom = false,
-    ...options
-  }: { updateDiagram?: boolean; resetPanZoom?: boolean } & UpdateOptions = {}
+  { resetPanZoom = false, ...options }: { resetPanZoom?: boolean } & UpdateOptions = {}
 ): void => {
-  errorDebug();
-
   update((state) => {
     if (resetPanZoom) {
       state.pan = undefined;
       state.zoom = undefined;
     }
     state.code = code;
-    state.updateDiagram = updateDiagram;
   }, options);
 };
 
 export const updateConfig = (config: string, options?: UpdateOptions): void => {
-  update((state) => applyPartial(state, { mermaid: config }), options);
+  update((state) => {
+    state.mermaid = config;
+  }, options);
 };
 
 let siteDark = false;
@@ -357,5 +384,9 @@ export const initURLSubscription = (): void => {
 };
 
 export const verifyState = (): void => {
-  update((state) => applyPartial(state, state.panZoom ? {} : { panZoom: true }));
+  update((state) => {
+    if (!state.panZoom) {
+      state.panZoom = true;
+    }
+  });
 };

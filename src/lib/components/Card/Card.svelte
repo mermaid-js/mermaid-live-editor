@@ -41,7 +41,7 @@
     }
   };
 
-  let isTabsShown = $derived(isOpen && tabs.length > 0);
+  const isTabsShown = $derived(isOpen && tabs.length > 0);
 </script>
 
 <div
@@ -67,7 +67,7 @@
         {title}
       </span>
     {/if}
-    {#if isOpen && tabs && tabs.length > 0}
+    {#if isTabsShown}
       <Tabs {onselect} {tabs} {activeTabID} />
     {/if}
 

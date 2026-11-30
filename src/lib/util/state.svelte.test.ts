@@ -5,13 +5,15 @@ import {
   clearDefaultThemeConfig,
   defaultState,
   inputState,
+  markRenderSettled,
   replaceInputState,
   toggleDarkTheme,
   updateCode,
   updateCodeStore,
   updateConfig,
   validatedState,
-  verifyState
+  verifyState,
+  waitForRender
 } from './state.svelte';
 
 // Runs `body` inside an effect and reports how often the effect (re-)runs.
@@ -229,5 +231,24 @@ describe('clearDefaultThemeConfig migration', () => {
     updateConfig('{ "theme": ');
     expect(() => clearDefaultThemeConfig()).not.toThrow();
     expect(inputState.mermaid).toBe('{ "theme": ');
+  });
+});
+
+describe('waitForRender / markRenderSettled', () => {
+  it('resolves once the target state version is marked settled', async () => {
+    const previousVersion = validatedState.version;
+    updateCodeStore({ panZoom: false });
+    let resolved = false;
+    const pending = waitForRender().then(() => {
+      resolved = true;
+    });
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    await vi.waitFor(() => expect(validatedState.version).toBeGreaterThan(previousVersion));
+    markRenderSettled(validatedState.version);
+    await pending;
+    expect(resolved).toBe(true);
+    updateCodeStore({ panZoom: true });
   });
 });

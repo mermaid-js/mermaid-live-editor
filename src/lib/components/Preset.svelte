@@ -45,10 +45,7 @@
   const samples = { ...getSampleDiagrams(), ...extras };
 
   const loadSampleDiagram = (diagramType: string, example: SampleExample): void => {
-    updateCode(example.code, {
-      resetPanZoom: true,
-      updateDiagram: true
-    });
+    updateCode(example.code, { resetPanZoom: true });
     logEvent('loadSampleDiagram', { diagramType, exampleTitle: example.title });
   };
 
