@@ -3,12 +3,13 @@
   import type { HistoryEntry, HistoryType, State, Tab } from '#lib/types.js';
   import { downloadBlob, pickFile } from '#lib/util/browserFile.js';
   import { ingestHistoryFile } from '#lib/util/fileLoaders/ingest.js';
-  import { formatRelativeTime, formatTimestamp } from '#lib/util/format.js';
   import { notify, prompt } from '#lib/util/notify.js';
   import { serializeState } from '#lib/util/serde.js';
   import { inputState, replaceInputState } from '#lib/util/state.svelte.js';
   import { logEvent } from '#lib/util/stats.js';
   import { browserIngestAdapters } from '#lib/util/util.js';
+  import dayjs from 'dayjs';
+  import dayjsRelativeTime from 'dayjs/plugin/relativeTime';
   import BookmarkIcon from '~icons/material-symbols/bookmark-outline-rounded';
   import TrashAltIcon from '~icons/material-symbols/delete-outline-rounded';
   import DownloadIcon from '~icons/material-symbols/download-rounded';
@@ -30,6 +31,8 @@
     restoreEntries,
     setMode
   } from './historyState.svelte';
+
+  dayjs.extend(dayjsRelativeTime);
 
   const baseTabs: Tab[] = [
     { id: 'manual', title: 'Saved', icon: BookmarkIcon },
@@ -74,7 +77,7 @@
   const downloadHistory = () => {
     const data = historyState.entries;
     const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
-    downloadBlob(`mermaid-history-${formatTimestamp()}.json`, blob);
+    downloadBlob(`mermaid-history-${dayjs().format('YYYY-MM-DD-HHmmss')}.json`, blob);
     logEvent('history', { action: 'download' });
   };
 
@@ -204,7 +207,7 @@
 
             <div class="flex items-center gap-2">
               <span class="text-sm whitespace-nowrap text-primary-foreground/50">
-                {formatRelativeTime(time)}
+                {dayjs(time).fromNow()}
               </span>
               <Button
                 href={openUrl}

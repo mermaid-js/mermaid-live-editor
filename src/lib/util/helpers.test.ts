@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { debounce } from './debounce';
-import { formatJSON, formatRelativeTime, formatTimestamp } from './format';
 import { matchesDomain } from './migration/domainMigration';
+import { formatJSON } from './serde';
 
 describe('debounce', () => {
   afterEach(() => {
@@ -36,27 +36,9 @@ describe('debounce', () => {
   });
 });
 
-describe('format helpers', () => {
+describe('formatJSON', () => {
   it('formats JSON with 2-space indentation', () => {
     expect(formatJSON({ theme: 'dark' })).toBe('{\n  "theme": "dark"\n}');
-  });
-
-  it('formats local timestamps as YYYY-MM-DD-HHmmss', () => {
-    const date = new Date(2026, 10, 5, 9, 4, 7);
-    expect(formatTimestamp(date)).toBe('2026-11-05-090407');
-  });
-
-  it('formats relative timestamps without throwing on non-finite input or crossing unit bounds', () => {
-    const now = 1_700_000_000_000;
-    expect(formatRelativeTime(Number.NaN, now)).toBe('');
-    expect(formatRelativeTime(Number.POSITIVE_INFINITY, now)).toBe('');
-    expect(formatRelativeTime(now - 10_000, now)).toBe('a few seconds ago');
-    expect(formatRelativeTime(now - 50_000, now)).toBe('1 minute ago');
-    expect(formatRelativeTime(now - 5 * 60_000, now)).toBe('5 minutes ago');
-    expect(formatRelativeTime(now - 59 * 60_000 - 31_000, now)).toBe('1 hour ago');
-    expect(formatRelativeTime(now - 3 * 3_600_000, now)).toBe('3 hours ago');
-    expect(formatRelativeTime(now - 23 * 3_600_000 - 31 * 60_000, now)).toBe('1 day ago');
-    expect(formatRelativeTime(now - 350 * 86_400_000, now)).toBe('1 year ago');
   });
 });
 

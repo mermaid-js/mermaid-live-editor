@@ -1,5 +1,4 @@
 import { triggerDownload } from '#lib/util/browserFile.js';
-import { formatTimestamp } from '#lib/util/format.js';
 import {
   inputState,
   updateCodeStore,
@@ -7,6 +6,7 @@ import {
   waitForRender
 } from '#lib/util/state.svelte.js';
 import { version as FAVersion } from '@fortawesome/fontawesome-free/package.json';
+import dayjs from 'dayjs';
 import { toBase64 } from 'js-base64';
 
 const FONT_AWESOME_URL = `https://cdnjs.cloudflare.com/ajax/libs/font-awesome/${FAVersion}/css/all.min.css`;
@@ -18,7 +18,8 @@ export interface ImageSize {
 }
 type Exporter = (context: CanvasRenderingContext2D, image: HTMLImageElement) => () => void;
 
-const getFileName = (extension: string) => `mermaid-diagram-${formatTimestamp()}.${extension}`;
+const getFileName = (extension: string) =>
+  `mermaid-diagram-${dayjs().format('YYYY-MM-DD-HHmmss')}.${extension}`;
 
 /**
  * Fix text clipping in exported SVG for hand-drawn (rough) mode.

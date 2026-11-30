@@ -10,10 +10,9 @@ import {
   findMostRelevantLineNumber,
   replaceLineNumberInErrorMessage
 } from './errorHandling';
-import { formatJSON } from './format';
 import { darkVariantOf, getDefaultTheme, isManagedTheme, parse } from './mermaid';
 import { readJSON, writeJSON } from './persist.svelte';
-import { pakoSerde, serializeState } from './serde';
+import { formatJSON, pakoSerde, serializeState } from './serde';
 
 export { defaultState };
 

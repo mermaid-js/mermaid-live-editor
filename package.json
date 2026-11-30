@@ -87,6 +87,7 @@
     "@mermaid-js/layout-tidy-tree": "^1.0.1",
     "@mermaid-js/mermaid-zenuml": "^1.0.1",
     "codemirror": "^6.0.2",
+    "dayjs": "^1.11.23",
     "hammerjs": "^2.0.10",
     "js-base64": "3.9.8",
     "mermaid": "^12.4.0",

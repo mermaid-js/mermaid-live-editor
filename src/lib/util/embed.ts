@@ -2,9 +2,8 @@ import { C, defaultState } from '#lib/constants.js';
 import type { State } from '#lib/types.js';
 import type { MermaidConfig } from 'mermaid';
 import { MCBaseURL } from './env';
-import { formatJSON } from './format';
 import { silentlySanitizeConfig } from './sanitize';
-import { deserializeState, serializeState } from './serde';
+import { deserializeState, formatJSON, serializeState } from './serde';
 
 /** Widget chrome appearance — the independent axis from the diagram theme/look. */
 export type EmbedMode = 'dark' | 'light';

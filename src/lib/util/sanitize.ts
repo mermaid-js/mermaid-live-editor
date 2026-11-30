@@ -1,7 +1,7 @@
 import { defaultState } from '#lib/constants.js';
 import type { MermaidConfig } from 'mermaid';
-import { formatJSON } from './format';
 import { defaultMermaidConfig } from './mermaid';
+import { formatJSON } from './serde';
 
 const getByPath = (object: unknown, path: readonly string[]): unknown => {
   let current = object;
