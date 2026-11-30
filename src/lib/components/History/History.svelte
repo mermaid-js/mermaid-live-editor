@@ -130,14 +130,18 @@
         variant="ghost"
         id="uploadHistory"
         onclick={uploadHistory}
-        title="Upload history"><UploadIcon /></Button>
+        title="Upload history">
+        <UploadIcon />
+      </Button>
       {#if historyState.entries.length > 0}
         <Button
           id="downloadHistory"
           size="icon"
           variant="ghost"
           onclick={downloadHistory}
-          title="Download history"><DownloadIcon /></Button>
+          title="Download history">
+          <DownloadIcon />
+        </Button>
       {/if}
       <Separator orientation="vertical" />
       <Button
@@ -145,7 +149,9 @@
         size="icon"
         variant="ghost"
         onclick={saveHistory}
-        title="Save current state"><SaveIcon /></Button>
+        title="Save current state">
+        <SaveIcon />
+      </Button>
       {#if historyState.mode !== 'loader'}
         <Button
           id="clearHistory"
@@ -153,7 +159,9 @@
           variant="ghost"
           class="hover:text-destructive"
           onclick={clearAll}
-          title="Delete all saved states"><TrashAltIcon /></Button>
+          title="Delete all saved states">
+          <TrashAltIcon />
+        </Button>
       {/if}
     </div>
   {/snippet}
@@ -170,7 +178,9 @@
                     target="_blank"
                     rel="noopener"
                     title="Open revision in new tab"
-                    class="min-w-0 truncate text-blue-500 hover:underline">{name}</a>
+                    class="min-w-0 truncate text-blue-500 hover:underline">
+                    {name}
+                  </a>
                 {:else if editingId === id}
                   <input
                     class="min-w-0 flex-1 rounded border px-1 text-sm"
