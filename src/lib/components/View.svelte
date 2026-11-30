@@ -9,7 +9,7 @@
     markRenderStarted,
     reportRenderTime,
     updateCode,
-    updateCodeStore,
+    updatePanZoom,
     validatedState
   } from '#lib/util/state.svelte.js';
   import { saveStatistics } from '#lib/util/stats.js';
@@ -101,7 +101,7 @@
   onMount(() => {
     panZoomState.onPanZoomChange = updatePanZoomState
       ? (pan, zoom) => {
-          updateCodeStore({ pan, zoom });
+          updatePanZoom(pan, zoom);
         }
       : undefined;
     return () => {

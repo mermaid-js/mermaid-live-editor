@@ -17,12 +17,16 @@
       return;
     }
 
+    let lastSerialized: string | undefined;
     const subscriber = createLivePreviewSubscriber(sessionId, (serialized, viewport) => {
       normalizedViewport = viewport;
-      // Skipping the unsafe-config prompt is safe: BroadcastChannel only delivers same-origin
-      // messages, and the editor already sanitized this state when it loaded it. Re-sanitizing
-      // would re-prompt on every keystroke if the user chose to keep an unsafe config.
-      loadTrustedState(serialized);
+      if (serialized !== lastSerialized) {
+        lastSerialized = serialized;
+        // Skipping the unsafe-config prompt is safe: BroadcastChannel only delivers same-origin
+        // messages, and the editor already sanitized this state when it loaded it. Re-sanitizing
+        // would re-prompt on every keystroke if the user chose to keep an unsafe config.
+        loadTrustedState(serialized);
+      }
     });
     return () => subscriber?.close();
   });

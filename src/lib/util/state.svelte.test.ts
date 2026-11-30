@@ -12,6 +12,7 @@ import {
   updateCode,
   updateCodeStore,
   updateConfig,
+  updatePanZoom,
   validatedState,
   verifyState,
   waitForRender
@@ -41,6 +42,7 @@ describe('update functions called from effects', () => {
     ['updateCodeStore', () => updateCodeStore({})],
     ['updateCode', () => updateCode('graph TD\n inside-effect')],
     ['updateConfig', () => updateConfig('{"theme":"default"}')],
+    ['updatePanZoom', () => updatePanZoom({ x: 1, y: 2 }, 1.5)],
     ['toggleDarkTheme', () => toggleDarkTheme(false)],
     ['replaceInputState', () => replaceInputState({ ...defaultState })],
     ['verifyState', () => verifyState()]
