@@ -62,9 +62,11 @@ describe('format helpers', () => {
 });
 
 describe('uuid helpers', () => {
-  it('creates valid v4 UUIDs and validates UUID strings', () => {
+  it('creates valid v4 UUIDs and validates standard, nil, and max UUID strings', () => {
     const id = createUUID();
     expect(isValidUUID(id)).toBe(true);
+    expect(isValidUUID('00000000-0000-0000-0000-000000000000')).toBe(true);
+    expect(isValidUUID('ffffffff-ffff-ffff-ffff-ffffffffffff')).toBe(true);
     expect(isValidUUID('not-a-uuid')).toBe(false);
   });
 });

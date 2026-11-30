@@ -388,6 +388,13 @@ const syncManagedTheme = (diagramType: string | undefined): void => {
     update((state) => {
       state.mermaid = formatJSON({ ...config, theme });
     });
+    // Any pending waitForRender() caller (e.g. PNG export right after switching
+    // diagram types) should wait for the newly themed diagram to finish rendering.
+    for (const waiter of renderWaiters) {
+      if (waiter.target < processingVersion) {
+        waiter.target = processingVersion;
+      }
+    }
   });
 };
 

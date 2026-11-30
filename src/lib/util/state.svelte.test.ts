@@ -251,4 +251,31 @@ describe('waitForRender / markRenderSettled', () => {
     expect(resolved).toBe(true);
     updateCodeStore({ panZoom: true });
   });
+
+  it('waits for managed-theme convergence triggered during validation', slow, async () => {
+    toggleDarkTheme(false);
+    updateConfig('{}');
+    updateCode(flowchart);
+    await waitForTheme('redux-color');
+    markRenderSettled(validatedState.version);
+
+    // Switch to pie (managed theme changes redux-color → default) and immediately wait.
+    updateCode(pie);
+    let resolved = false;
+    const pending = waitForRender().then(() => {
+      resolved = true;
+    });
+
+    // Wait for the pie diagram validation to trigger the managed-theme update.
+    await waitForTheme('default');
+    const themedVersion = validatedState.version;
+    // Settling the pre-theme version must not resolve waitForRender prematurely.
+    markRenderSettled(themedVersion - 1);
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    markRenderSettled(themedVersion);
+    await pending;
+    expect(resolved).toBe(true);
+  });
 });
