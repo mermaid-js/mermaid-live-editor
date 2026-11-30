@@ -12,12 +12,6 @@ export const matchesDomain = (hostname: string, domain: string): boolean =>
   hostname === domain || hostname.endsWith(`.${domain}`);
 
 /**
- * Check if we're on mermaid.ai
- */
-export const isOnMermaidAI = (): boolean =>
-  matchesDomain(window.location.hostname, mermaidAiDomain);
-
-/**
  * Check if we're on mermaid.live
  */
 export const isOnMermaidLive = (): boolean =>
@@ -29,10 +23,6 @@ export const isOnMermaidLive = (): boolean =>
 const isOnNetlifyPreview = (): boolean => {
   return window.location.hostname.endsWith(`.${netlifyPreviewDomain}`);
 };
-
-/** Returns the UTM source for the current host (`ai_live_editor` on mermaid.ai, else `mermaid_live_editor`). */
-export const getUTMSource = (): string =>
-  typeof window !== 'undefined' && isOnMermaidAI() ? C.aiLiveEditor : C.utmSource;
 
 /**
  * Check if the current URL has pako data (diagram content from a shared link).
@@ -67,7 +57,7 @@ const isReferredFromMermaid = (): boolean => {
 export const shouldShowEditorChooser = (): boolean => {
   if (!env.isEnabledMermaidChartLinks) return false;
   if (new URLSearchParams(window.location.search).get('editorChooser') === '1') return true;
-  if (!isOnMermaidAI() && !isOnMermaidLive() && !isOnNetlifyPreview()) return false;
+  if (!isOnMermaidLive() && !isOnNetlifyPreview()) return false;
   if (window.localStorage.getItem(C.editorChooserDismissedKey) === 'true') return false;
   if (hasPakoData()) return false;
   if (isReferredFromMermaid()) return false;

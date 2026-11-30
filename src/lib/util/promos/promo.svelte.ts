@@ -1,5 +1,5 @@
+import { C } from '#lib/constants.js';
 import { env, MCBaseURL } from '#lib/util/env.js';
-import { getUTMSource } from '#lib/util/migration/domainMigration.js';
 import { getCheckoutUrl, getFlowSignUpUrl } from '#lib/util/util.js';
 import { persisted } from '../persist.svelte';
 
@@ -22,7 +22,7 @@ const buildBannerUrl = (path: string, utmCampaign: string): string => {
   const params = new URLSearchParams({
     utm_campaign: utmCampaign,
     utm_medium: 'banner_ad',
-    utm_source: getUTMSource()
+    utm_source: C.utmSource
   });
   return `${MCBaseURL}${path}?${params.toString()}`;
 };

@@ -1,4 +1,4 @@
-import { defaultState } from '#lib/constants.js';
+import { C, defaultState } from '#lib/constants.js';
 import type { ErrorHash, MarkerData, State, ValidatedState } from '#lib/types.js';
 import { resolve } from '$app/paths';
 import type { MermaidConfig } from 'mermaid';
@@ -12,7 +12,6 @@ import {
 } from './errorHandling';
 import { formatJSON } from './format';
 import { darkVariantOf, getDefaultTheme, isManagedTheme, parse } from './mermaid';
-import { getUTMSource } from './migration/domainMigration';
 import { readJSON, writeJSON } from './persist.svelte';
 import { pakoSerde, serializeState } from './serde';
 
@@ -246,9 +245,8 @@ const urlsCurrent = $derived.by(() => {
         | 'voice_edit';
       campaign?: string;
     }) => {
-      const utmSource = getUTMSource();
       const params = new URLSearchParams({
-        utm_source: utmSource,
+        utm_source: C.utmSource,
         utm_medium: medium,
         ...(campaign ? { utm_campaign: campaign } : {})
       }).toString();

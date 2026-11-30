@@ -1,11 +1,11 @@
 import { setLoaderEntries } from '#lib/components/History/historyState.svelte.js';
+import { C } from '#lib/constants.js';
 import type { State } from '#lib/types.js';
 import { MCBaseURL } from './env';
 import { ingestHash, ingestLocation, type IngestAdapters } from './fileLoaders/ingest';
 import { formatJSON } from './format';
 import { deserializeState } from './serde';
 import { initLoading } from './loading.svelte';
-import { getUTMSource } from './migration/domainMigration';
 import { applyMigrations } from './migrations.svelte';
 import { initURLSubscription, updateCodeStore, verifyState } from './state.svelte';
 import { getAnalyticsSafeUrl, initAnalytics, plausible } from './stats';
@@ -69,7 +69,7 @@ export const initHandler = async (): Promise<void> => {
   verifyState();
 };
 
-export { formatJSON, getUTMSource, MCBaseURL };
+export { formatJSON, MCBaseURL };
 
 const buildUtmParams = ({
   utmCampaign,
@@ -81,7 +81,7 @@ const buildUtmParams = ({
   new URLSearchParams({
     utm_campaign: utmCampaign,
     utm_medium: utmMedium,
-    utm_source: getUTMSource()
+    utm_source: C.utmSource
   });
 
 export const getCheckoutUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
@@ -89,10 +89,6 @@ export const getCheckoutUrl = (utm: { utmCampaign: string; utmMedium: string }):
   params.set('coupon', 'arDfyFT8');
   params.set('tier', 'plus');
   return `${MCBaseURL}/app/user/billing/checkout?${params.toString()}`;
-};
-
-export const getMermaidAiLiveUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
-  return `${MCBaseURL}/live?${buildUtmParams(utm).toString()}`;
 };
 
 // Signs up, then lands in Mermaid Flow's cold start (mermaid.ai's own Flow sign-up link).
@@ -115,7 +111,7 @@ export const getContactSalesUrl = (): string => {
     contactSubject: 'contactSales',
     utm_campaign: 'contact_sales',
     utm_medium: 'button',
-    utm_source: getUTMSource()
+    utm_source: C.utmSource
   });
   return `${MCBaseURL}/contact-us?${params.toString()}`;
 };

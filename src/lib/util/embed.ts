@@ -1,9 +1,8 @@
-import { defaultState } from '#lib/constants.js';
+import { C, defaultState } from '#lib/constants.js';
 import type { State } from '#lib/types.js';
 import type { MermaidConfig } from 'mermaid';
 import { MCBaseURL } from './env';
 import { formatJSON } from './format';
-import { getUTMSource } from './migration/domainMigration';
 import { silentlySanitizeConfig } from './sanitize';
 import { deserializeState, serializeState } from './serde';
 
@@ -177,6 +176,5 @@ export const buildEditUrl = (serialized: string, editBase: string): string => {
 
 /** "Save in Mermaid Chart" link → mermaid.ai, carrying the serialized state. */
 export const buildSaveUrl = (serialized: string): string => {
-  const utmSource = getUTMSource();
-  return `${MCBaseURL}/app/plugin/save?state=${encodeURIComponent(serialized)}&utm_source=${utmSource}&utm_medium=embed`;
+  return `${MCBaseURL}/app/plugin/save?state=${encodeURIComponent(serialized)}&utm_source=${C.utmSource}&utm_medium=embed`;
 };

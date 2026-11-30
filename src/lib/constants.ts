@@ -35,7 +35,6 @@ export const TID = {
 } as const;
 
 export const C = {
-  aiLiveEditor: 'ai_live_editor',
   editorChooserDismissedKey: 'mermaid-editor-chooser-dismissed',
   livePreviewParam: 'live',
   livePreviewSessionKey: 'mermaid-live-preview-session',
