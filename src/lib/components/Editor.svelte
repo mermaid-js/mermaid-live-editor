@@ -5,10 +5,10 @@
   import MobileEditor from '#lib/components/MobileEditor.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { TID } from '#lib/constants.js';
-  import { debounce } from '#lib/util/debounce.js';
   import { env } from '#lib/util/env.js';
   import { updateCode, updateConfig, urls, validatedState } from '#lib/util/state.svelte.js';
   import { logMermaidChartClick } from '#lib/util/stats.js';
+  import { debounce } from 'lodash-es';
   import ExclamationCircleIcon from '~icons/material-symbols/error-outline-rounded';
 
   const { isMobile }: { isMobile: boolean } = $props();

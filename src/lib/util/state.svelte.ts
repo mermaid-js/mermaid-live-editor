@@ -1,9 +1,9 @@
 import { C, defaultState } from '#lib/constants.js';
 import type { ErrorHash, MarkerData, State, ValidatedState } from '#lib/types.js';
 import { resolve } from '$app/paths';
+import { debounce } from 'lodash-es';
 import type { MermaidConfig } from 'mermaid';
 import { untrack } from 'svelte';
-import { debounce } from './debounce';
 import { env, MCBaseURL } from './env';
 import {
   extractErrorLineText,

@@ -1,11 +1,7 @@
-<script module lang="ts">
-  let nextSvgId = 0;
-  const nextGraphId = (prefix: string): string => `${prefix}${++nextSvgId}`;
-</script>
-
 <script lang="ts" generics="T = unknown">
   import FontAwesome, { mayContainFontAwesome } from '#lib/components/FontAwesome.svelte';
   import { renderAndPlaceDiagram, type PlacedDiagram } from '#lib/util/renderView.js';
+  import { uniqueId } from 'lodash-es';
   import type { MermaidConfig } from 'mermaid';
 
   // Store-free, props-driven diagram canvas shared by View.svelte and EmbedView.svelte.
@@ -124,7 +120,7 @@
             config: parsedConfig,
             container: currentContainer,
             rough: currentRough,
-            viewId: nextGraphId(svgIdPrefix)
+            viewId: uniqueId(svgIdPrefix)
           });
           if (seq !== renderSeq) {
             return;

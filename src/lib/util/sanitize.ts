@@ -1,18 +1,8 @@
 import { defaultState } from '#lib/constants.js';
+import { get as lodashGet } from 'lodash-es';
 import type { MermaidConfig } from 'mermaid';
 import { defaultMermaidConfig } from './mermaid';
 import { formatJSON } from './serde';
-
-const getByPath = (object: unknown, path: readonly string[]): unknown => {
-  let current = object;
-  for (const key of path) {
-    if (current === null || typeof current !== 'object' || !Object.hasOwn(current, key)) {
-      return undefined;
-    }
-    current = (current as Record<string, unknown>)[key];
-  }
-  return current;
-};
 
 /**
  * Gets a list of paths that contain unsafe keys which might pose security risks.
@@ -61,7 +51,7 @@ function getUnsafePaths(object: object, unsafeKeys: string[], path: string[] = [
 export const findUnsafeConfigPaths = (config: MermaidConfig): string[][] => {
   const secureKeys = defaultMermaidConfig.secure ?? [];
   return getUnsafePaths(config, secureKeys).filter((path) => {
-    return getByPath(config, path) !== getByPath(defaultMermaidConfig, path);
+    return lodashGet(config, path) !== lodashGet(defaultMermaidConfig, path);
   });
 };
 
@@ -77,7 +67,7 @@ export const stripConfigPaths = (config: MermaidConfig, paths: string[][]): void
     // eslint-disable-next-line @typescript-eslint/no-non-null-assertion -- We know this exists since it was found in `findUnsafeConfigPaths`
     const lastKey = pathToObject.pop()!;
     const lastObject = (
-      pathToObject.length === 0 ? config : getByPath(config, pathToObject)
+      pathToObject.length === 0 ? config : lodashGet(config, pathToObject)
     ) as Record<string, unknown>;
     // eslint-disable-next-line @typescript-eslint/no-dynamic-delete -- Copied from mermaid code
     delete lastObject[lastKey];
@@ -88,7 +78,7 @@ export type Confirm = (message: string) => boolean;
 
 const describePaths = (config: MermaidConfig, paths: string[][]): string =>
   paths
-    .map((path) => `${JSON.stringify(path.join('.'))}: ${JSON.stringify(getByPath(config, path))}`)
+    .map((path) => `${JSON.stringify(path.join('.'))}: ${JSON.stringify(lodashGet(config, path))}`)
     .join(',\n');
 
 /**
