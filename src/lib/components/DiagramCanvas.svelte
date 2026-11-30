@@ -3,7 +3,7 @@
   const nextGraphId = (prefix: string): string => `${prefix}${++nextSvgId}`;
 </script>
 
-<script lang="ts" generics="T = undefined">
+<script lang="ts" generics="T = unknown">
   import FontAwesome, { mayContainFontAwesome } from '#lib/components/FontAwesome.svelte';
   import { renderAndPlaceDiagram, type PlacedDiagram } from '#lib/util/renderView.js';
   import type { MermaidConfig } from 'mermaid';
@@ -105,6 +105,10 @@
               ? (JSON.parse(currentConfig) as MermaidConfig)
               : currentConfig;
           const scroll = view?.parentElement?.scrollTop;
+          // Invalidate cached inputs before mutating the container so a partial
+          // render failure (e.g. svg2roughjs throwing after innerHTML was replaced)
+          // never causes reverting to the previously rendered input to be skipped.
+          hasRendered = false;
           const placed = await renderAndPlaceDiagram({
             code: currentCode,
             config: parsedConfig,
@@ -115,13 +119,14 @@
           if (view?.parentElement && scroll) {
             view.parentElement.scrollTop = scroll;
           }
+          onPlaced?.(placed, Date.now() - startTime, currentTrigger);
           hasRendered = true;
           lastCode = currentCode;
           lastConfig = currentConfig;
           lastRough = currentRough;
           lastRenderKey = currentRenderKey;
-          onPlaced?.(placed, Date.now() - startTime, currentTrigger);
         } catch (error_) {
+          hasRendered = false;
           onError?.(error_, Date.now() - startTime, currentTrigger);
         } finally {
           if (seq === renderSeq) {
