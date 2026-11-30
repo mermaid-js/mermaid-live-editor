@@ -1,7 +1,11 @@
 import { C } from '#lib/constants.js';
 import { env, MCBaseURL } from '#lib/util/env.js';
 import { getCheckoutUrl, getFlowSignUpUrl } from '#lib/util/util.js';
+import dayjs from 'dayjs';
+import duration from 'dayjs/plugin/duration';
 import { persisted } from '../persist.svelte';
+
+dayjs.extend(duration);
 
 export interface PromoItem {
   cta: string;
@@ -16,7 +20,7 @@ export interface Promotion {
   startDate: Date;
 }
 
-const ONE_WEEK_MS = 7 * 24 * 60 * 60 * 1000;
+const ONE_WEEK_MS = dayjs.duration(1, 'week').asMilliseconds();
 
 const buildBannerUrl = (path: string, utmCampaign: string): string => {
   const params = new URLSearchParams({
@@ -88,7 +92,7 @@ export const dismissPromotion = (id?: string): void => {
   }
   hiddenPromotions.value = {
     ...hiddenPromotions.value,
-    [id]: Date.now() + promotions[id].hideDurationMs
+    [id]: dayjs().add(promotions[id].hideDurationMs, 'millisecond').valueOf()
   };
 };
 
@@ -98,15 +102,15 @@ export const getActivePromotion = (): (Promotion & { id: string }) | undefined =
   }
 
   const hidePromotionsUntil = hiddenPromotions.value;
-  const now = Date.now();
+  const now = dayjs();
   const promotionWithID = Object.entries(promotions)
     .filter(
       ([id, p]) =>
-        p.startDate.getTime() < now &&
-        p.endDate.getTime() > now &&
-        (!hidePromotionsUntil[id] || hidePromotionsUntil[id] < now)
+        dayjs(p.startDate).isBefore(now) &&
+        dayjs(p.endDate).isAfter(now) &&
+        (!hidePromotionsUntil[id] || dayjs(hidePromotionsUntil[id]).isBefore(now))
     )
-    .sort(([, a], [, b]) => b.endDate.getTime() - a.endDate.getTime())
+    .sort(([, a], [, b]) => dayjs(b.endDate).diff(dayjs(a.endDate)))
     .pop();
 
   if (!promotionWithID) {
