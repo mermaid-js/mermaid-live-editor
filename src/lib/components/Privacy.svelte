@@ -30,19 +30,22 @@
           This is a fully open source, client-side app deployed on <a
             href="https://github.com/mermaid-js/mermaid-live-editor/deployments"
             class="underline"
-            target="_blank">GitHub Pages</a>
+            target="_blank">
+            GitHub Pages
+          </a>
           that works offline as a
-          <a href="https://web.dev/explore/progressive-web-apps" target="_blank"
-            >Progressive Web App</a
-          >.
+          <a href="https://web.dev/explore/progressive-web-apps" target="_blank">
+            Progressive Web App
+          </a>.
         </p>
         <p>
           We use self hosted, privacy-friendly Plausible Analytics to collect anonymous usage
           metadata (diagram types, feature usage, etc.). All data is <a
             href="https://p.mermaid.live/mermaid.live"
             class="underline"
-            target="_blank">publicly available</a
-          >.
+            target="_blank">
+            publicly available
+          </a>.
         </p>
         <ExternalLinkWrapper domain="example.com" isVisible>
           <p class="text-left">

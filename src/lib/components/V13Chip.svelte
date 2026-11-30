@@ -26,7 +26,9 @@
       target="_blank"
       rel="noopener"
       class="font-bold text-[#E0095F] underline underline-offset-2"
-      onclick={() => v13.trackClick()}>Weigh in →</a>
+      onclick={() => v13.trackClick()}>
+      Weigh in →
+    </a>
     <button
       title="Dismiss"
       aria-label="Dismiss v13 announcement"
