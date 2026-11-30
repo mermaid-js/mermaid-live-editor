@@ -4,7 +4,9 @@
   import { PanZoomState, type NormalizedViewport } from '#lib/util/panZoom.js';
   import type { PlacedDiagram } from '#lib/util/renderView.js';
   import {
+    markRenderEnded,
     markRenderSettled,
+    markRenderStarted,
     reportRenderTime,
     updateCodeStore,
     validatedState
@@ -114,6 +116,8 @@
   renderKey={currentState.panZoom ?? true}
   triggerKey={trigger}
   onPlaced={handlePlaced}
+  onRenderStart={markRenderStarted}
+  onRenderEnd={markRenderEnded}
   onSkipped={handleSkipped}
   onError={handleError}
   onSettled={handleSettled} />

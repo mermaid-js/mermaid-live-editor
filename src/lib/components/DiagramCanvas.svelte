@@ -20,6 +20,8 @@
     grid = true,
     onError,
     onPlaced,
+    onRenderEnd,
+    onRenderStart,
     onSettled,
     onSkipped,
     paused = false,
@@ -37,6 +39,8 @@
     grid?: boolean;
     onError?: (error: unknown, renderTimeMs: number, trigger: T) => void;
     onPlaced?: (placed: PlacedDiagram, renderTimeMs: number, trigger: T) => void;
+    onRenderEnd?: () => void;
+    onRenderStart?: () => void;
     onSettled?: (trigger: T) => void;
     onSkipped?: (trigger: T) => void;
     paused?: boolean;
@@ -96,6 +100,7 @@
         }
 
         const startTime = Date.now();
+        let renderStarted = false;
         try {
           if (mayContainFontAwesome(currentCode)) {
             await waitForFontAwesomeToLoad?.();
@@ -112,6 +117,8 @@
           // render failure (e.g. svg2roughjs throwing after innerHTML was replaced)
           // never causes reverting to the previously rendered input to be skipped.
           hasRendered = false;
+          renderStarted = true;
+          onRenderStart?.();
           const placed = await renderAndPlaceDiagram({
             code: currentCode,
             config: parsedConfig,
@@ -137,6 +144,9 @@
             onError?.(error_, Date.now() - startTime, currentTrigger);
           }
         } finally {
+          if (renderStarted) {
+            onRenderEnd?.();
+          }
           if (seq === renderSeq) {
             onSettled?.(currentTrigger);
           }

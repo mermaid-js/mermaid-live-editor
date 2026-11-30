@@ -50,7 +50,32 @@ let lastDiagramType = '';
 let processingVersion = 0;
 let validatedVersion = $state(0);
 let settledRenderVersion = -1;
+let activeRenders = 0;
+let renderStartedAt: number | undefined;
 let renderWaiters: { resolve: () => void; target: number }[] = [];
+
+export const markRenderStarted = (): void => {
+  if (activeRenders === 0) {
+    renderStartedAt = Date.now();
+  }
+  activeRenders++;
+};
+
+export const markRenderEnded = (): void => {
+  activeRenders = Math.max(0, activeRenders - 1);
+  if (activeRenders === 0) {
+    renderStartedAt = undefined;
+    if (pendingAfterRender) {
+      pendingAfterRender = false;
+      const remainingMs = getValidationDelayMs() - (Date.now() - lastKeystrokeAt);
+      if (remainingMs > 0) {
+        scheduleDebouncedValidation(remainingMs);
+      } else {
+        validate();
+      }
+    }
+  }
+};
 
 export const markRenderSettled = (version: number): void => {
   if (version > settledRenderVersion) {
@@ -166,20 +191,54 @@ const validate = (): void => {
 // Validation drives the parse, the render and the error markers. Small
 // diagrams finish a whole cycle well within a frame, so keystrokes validate
 // at once and the preview keeps up with typing. Once a cycle takes longer
-// than SLOW_CYCLE_MS, keystrokes wait for a pause instead of paying for a
-// parse and a render each; the next fast cycle switches back.
+// than SLOW_CYCLE_MS (or while a render is actively in flight), keystrokes
+// wait for a typing pause scaled to the cycle cost (300ms..1500ms) instead of
+// blocking the editor; the next fast cycle switches back to instant updates.
 const SLOW_CYCLE_MS = 100;
-const VALIDATION_DEBOUNCE_MS = 300;
+const MIN_DEBOUNCE_MS = 300;
+const MAX_DEBOUNCE_MS = 1500;
+const DEBOUNCE_SCALE = 3;
 let lastParseMs = 0;
 let lastRenderMs = 0;
-const isSlowCycle = (): boolean => lastParseMs + lastRenderMs > SLOW_CYCLE_MS;
+let lastKeystrokeAt = 0;
+let validationTimer: ReturnType<typeof setTimeout> | undefined;
+let pendingAfterRender = false;
+
+const getValidationDelayMs = (): number => {
+  const inFlightMs = renderStartedAt === undefined ? 0 : Date.now() - renderStartedAt;
+  const cycleMs = Math.max(lastParseMs + lastRenderMs, inFlightMs);
+  if (activeRenders === 0 && cycleMs <= SLOW_CYCLE_MS) {
+    return 0;
+  }
+  return Math.min(MAX_DEBOUNCE_MS, Math.max(MIN_DEBOUNCE_MS, Math.round(cycleMs * DEBOUNCE_SCALE)));
+};
 
 // Reported by the view after each render so the cycle covers parse + render.
 export const reportRenderTime = (ms: number): void => {
   lastRenderMs = ms;
 };
 
-const validateDebounced = debounce(validate, VALIDATION_DEBOUNCE_MS);
+const cancelDebouncedValidation = (): void => {
+  if (validationTimer !== undefined) {
+    clearTimeout(validationTimer);
+    validationTimer = undefined;
+  }
+  pendingAfterRender = false;
+};
+
+const scheduleDebouncedValidation = (delayMs: number): void => {
+  cancelDebouncedValidation();
+  validationTimer = setTimeout(() => {
+    validationTimer = undefined;
+    if (activeRenders > 0) {
+      // A slow render is still occupying the canvas; defer until it finishes
+      // rather than queueing another heavy render behind it.
+      pendingAfterRender = true;
+      return;
+    }
+    validate();
+  }, delayMs);
+};
 
 export interface UpdateOptions {
   /**
@@ -204,10 +263,12 @@ const update = (mutate: (state: State) => void, options: UpdateOptions = {}): vo
     if (shouldPersistInputState()) {
       writeJSON(CODE_STORE_KEY, $state.snapshot(input));
     }
-    if (options.debounce && isSlowCycle()) {
-      validateDebounced();
+    const delayMs = options.debounce ? getValidationDelayMs() : 0;
+    if (delayMs > 0) {
+      lastKeystrokeAt = Date.now();
+      scheduleDebouncedValidation(delayMs);
     } else {
-      validateDebounced.cancel();
+      cancelDebouncedValidation();
       validate();
     }
   });
