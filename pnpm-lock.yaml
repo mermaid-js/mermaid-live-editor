@@ -217,10 +217,10 @@ importers:
         version: 2.1.0
       '@mermaid-js/layout-tidy-tree':
         specifier: ^1.0.1
-        version: 1.0.1(mermaid@12.4.0)
+        version: 1.0.1(mermaid@12.4.1)
       '@mermaid-js/mermaid-zenuml':
         specifier: ^1.0.1
-        version: 1.0.1(mermaid@12.4.0)(yaml@2.9.1)
+        version: 1.0.1(mermaid@12.4.1)(yaml@2.9.1)
       codemirror:
         specifier: ^6.0.2
         version: 6.0.2
@@ -237,8 +237,8 @@ importers:
         specifier: ^4.18.1
         version: 4.18.1
       mermaid:
-        specifier: ^12.4.0
-        version: 12.4.0
+        specifier: ^12.4.1
+        version: 12.4.1
       mode-watcher:
         specifier: ^1.1.0
         version: 1.1.0(svelte@5.59.2(@typescript-eslint/types@8.74.0))
@@ -2434,8 +2434,8 @@ packages:
     resolution: {integrity: sha512-8q7VEgMJW4J8tcfVPy8g09NcQwZdbwFEqhe/WZkoIzjn/3TGDwtOCYtXGxA3O8tPzpczCCDgv+P2P5y00ZJOOg==}
     engines: {node: '>= 8'}
 
-  mermaid@12.4.0:
-    resolution: {integrity: sha512-j2gvsGUFeS/53WdYLl9H5G2YtMZX9G/PlCvV3E5Pf4j5XSnK19DwazU6wki7OTcKeYKed7+qujRDLhy8NV2zBg==}
+  mermaid@12.4.1:
+    resolution: {integrity: sha512-8uCLCSeow+N6CrNzAB54lbNFipC1DOPXZeOTeSlfvJaNUohg0A9eebmJNxs4Ik/OyEDqmF2thvyCzkwkmNnTtg==}
     engines: {node: '>=22.12.0'}
 
   micromatch@4.0.8:
@@ -3844,15 +3844,15 @@ snapshots:
 
   '@mermaid-js/examples@2.1.0': {}
 
-  '@mermaid-js/layout-tidy-tree@1.0.1(mermaid@12.4.0)':
+  '@mermaid-js/layout-tidy-tree@1.0.1(mermaid@12.4.1)':
     dependencies:
       d3: 7.9.0
-      mermaid: 12.4.0
+      mermaid: 12.4.1
 
-  '@mermaid-js/mermaid-zenuml@1.0.1(mermaid@12.4.0)(yaml@2.9.1)':
+  '@mermaid-js/mermaid-zenuml@1.0.1(mermaid@12.4.1)(yaml@2.9.1)':
     dependencies:
       '@zenuml/core': 3.49.2(yaml@2.9.1)
-      mermaid: 12.4.0
+      mermaid: 12.4.1
     transitivePeerDependencies:
       - '@babel/core'
       - '@babel/template'
@@ -5463,7 +5463,7 @@ snapshots:
 
   merge2@1.4.1: {}
 
-  mermaid@12.4.0:
+  mermaid@12.4.1:
     dependencies:
       '@braintree/sanitize-url': 7.1.2
       '@iconify/utils': 3.1.7
