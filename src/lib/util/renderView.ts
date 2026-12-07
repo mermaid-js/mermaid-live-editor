@@ -36,7 +36,9 @@ export const renderAndPlaceDiagram = async ({
     return { diagramType };
   }
   container.innerHTML = svg;
-  let graphDiv = document.querySelector<SVGSVGElement>(`#${viewId}`);
+  let graphDiv =
+    document.querySelector<SVGSVGElement>(`#${viewId}`) ??
+    container.querySelector<SVGSVGElement>('svg');
   if (!graphDiv) {
     throw new Error('graph-div not found');
   }

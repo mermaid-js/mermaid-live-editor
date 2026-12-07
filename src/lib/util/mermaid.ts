@@ -34,7 +34,8 @@ export const prefetchDiagram = async (code: string): Promise<void> => {
 /**
  * @see https://mermaid.js.org/config/schema-docs/config.html
  */
-export const defaultMermaidConfig = mermaid.mermaidAPI.defaultConfig ?? {};
+export const defaultMermaidConfig =
+  (mermaid.mermaidAPI as { defaultConfig?: MermaidConfig } | undefined)?.defaultConfig ?? {};
 
 const themeOfSection = (section: unknown): string | undefined => {
   if (section && typeof section === 'object' && 'theme' in section) {
