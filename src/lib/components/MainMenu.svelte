@@ -19,7 +19,6 @@
   import FileOpenIcon from '~icons/material-symbols/file-open-outline-rounded';
   import MenuIcon from '~icons/material-symbols/menu-rounded';
   import CommunityIcon from '~icons/material-symbols/person-play-outline-rounded';
-  import PlaygroundIcon from '~icons/material-symbols/shape-line-outline';
   import MermaidChartIcon from './MermaidChartIcon.svelte';
 
   interface MenuItem {
@@ -43,18 +42,11 @@
     { label: 'Duplicate', icon: DuplicateIcon, href: window.location.href, renderer: menuItem },
     {
       icon: FileOpenIcon,
+      isSectionEnd: true,
       label: 'Open MMD file',
       onclick: pickDiagramFile,
       renderer: actionMenuItem,
       testId: TID.menuOpenFile
-    },
-    {
-      href: urls.current.mermaidChart({ medium: 'main_menu' }).playground,
-      icon: PlaygroundIcon,
-      isSectionEnd: true,
-      label: 'Edit in Playground',
-      onclick: () => logMermaidChartClick('editInPlayground'),
-      renderer: mcMenuItem
     },
     {
       label: 'Mermaid.js',
