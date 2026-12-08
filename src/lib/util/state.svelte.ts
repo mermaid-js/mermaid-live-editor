@@ -312,7 +312,6 @@ const urlsCurrent = $derived.by(() => {
       }).toString();
       return {
         save: `${MCBaseURL}/app/plugin/save?state=${serialized}&${params}`,
-        playground: `${MCBaseURL}/play?${params}#${serialized}`,
         plugins: `${MCBaseURL}/plugins?${params}`,
         home: `${MCBaseURL}/?${params}`
       };
