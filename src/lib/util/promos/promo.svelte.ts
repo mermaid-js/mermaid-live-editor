@@ -1,11 +1,13 @@
 import { C } from '#lib/constants.js';
 import { env, MCBaseURL } from '#lib/util/env.js';
-import { getCheckoutUrl, getFlowSignUpUrl } from '#lib/util/util.js';
+import { getCheckoutUrl } from '#lib/util/util.js';
 import dayjs from 'dayjs';
 import duration from 'dayjs/plugin/duration';
 import { persisted } from '../persist.svelte';
 
 dayjs.extend(duration);
+
+export type PromoVariant = 'product-hunt';
 
 export interface PromoItem {
   cta: string;
@@ -18,6 +20,7 @@ export interface Promotion {
   hideDurationMs: number;
   items: readonly PromoItem[];
   startDate: Date;
+  variant?: PromoVariant;
 }
 
 const ONE_WEEK_MS = dayjs.duration(1, 'week').asMilliseconds();
@@ -34,6 +37,39 @@ const buildBannerUrl = (path: string, utmCampaign: string): string => {
 // The active promotion that ends soonest wins, so a short campaign temporarily
 // replaces the regular banner.
 const promotions: Record<string, Promotion> = {
+  'promo-api-ga': {
+    // Pacific time: PST is UTC-8 for the whole campaign.
+    endDate: new Date('2026-12-31T23:59:00-08:00'),
+    hideDurationMs: ONE_WEEK_MS,
+    items: [
+      {
+        cta: 'Get an API key',
+        href: () => {
+          const params = new URLSearchParams({
+            utm_source: C.utmSource,
+            utm_medium: 'banner_ad',
+            utm_campaign: 'api_ga'
+          });
+          return `https://api.mermaid.ai/console?${params.toString()}`;
+        },
+        label: 'New: Mermaid API. Validate, render, generate, and repair diagrams in one call.'
+      }
+    ],
+    startDate: new Date('2026-12-11T00:00:00-08:00')
+  },
+  'promo-api-product-hunt': {
+    endDate: new Date('2026-12-11T00:00:00-08:00'),
+    hideDurationMs: ONE_WEEK_MS,
+    items: [
+      {
+        cta: 'Check it out',
+        href: () => 'https://www.producthunt.com/products/mermaid-chart?launch=mermaid-api',
+        label: 'Today’s the day: Mermaid API is live on Product Hunt.'
+      }
+    ],
+    startDate: new Date('2026-12-10T00:01:00-08:00'),
+    variant: 'product-hunt'
+  },
   'promo-april-2025': {
     endDate: new Date('2028-12-31'),
     hideDurationMs: ONE_WEEK_MS,
@@ -57,7 +93,7 @@ const promotions: Record<string, Promotion> = {
     startDate: new Date('2025-04-01')
   },
   'promo-js-2026': {
-    // Ends just after the Flow banner so Flow wins while both run.
+    // Ends just after the API GA banner so API GA wins while both run.
     endDate: new Date('2027-01-01T00:00:00-08:00'),
     hideDurationMs: ONE_WEEK_MS,
     items: [
@@ -68,19 +104,6 @@ const promotions: Record<string, Promotion> = {
       }
     ],
     startDate: new Date('2026-01-01')
-  },
-  'promo-november-flow': {
-    // Pacific time: PST is UTC-8 for the whole campaign.
-    endDate: new Date('2026-12-31T23:59:00-08:00'),
-    hideDurationMs: ONE_WEEK_MS,
-    items: [
-      {
-        cta: 'Try Mermaid Flow',
-        href: () => getFlowSignUpUrl({ utmCampaign: 'november_flow', utmMedium: 'banner_ad' }),
-        label: 'AI workflows you can read, review, and run.'
-      }
-    ],
-    startDate: new Date('2026-11-19T00:01:00-08:00')
   }
 };
 

@@ -90,7 +90,10 @@
       onclick={trackBannerClick}
       onkeypress={trackBannerClick}>
       {#key activePromotion.id}
-        <PromoBanner items={activePromotion.items} {closeBanner} />
+        <PromoBanner
+          items={activePromotion.items}
+          variant={activePromotion.variant}
+          {closeBanner} />
       {/key}
     </div>
     {#snippet closeBanner()}
