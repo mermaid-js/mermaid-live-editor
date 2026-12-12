@@ -35,7 +35,8 @@ export const TID = {
   menuOpenFile: 'menu-open-file',
   openFileButton: 'open-file-button',
   sourceLink: 'source-link',
-  themeToggleButton: 'theme-toggle-button'
+  themeToggleButton: 'theme-toggle-button',
+  urlSyncToggle: 'url-sync-toggle'
 } as const;
 
 export const C = {
