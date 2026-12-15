@@ -7,7 +7,9 @@ import { describeDiagram } from './diagramTypes';
 
 // ELK ships bundled with mermaid 12 and is registered automatically.
 mermaid.registerLayoutLoaders(tidyTreeLayouts);
-const init = mermaid.registerExternalDiagrams([zenuml]);
+// Mermaid 13 bundles ZenUML and rejects a second registration.
+const hasZenUML = mermaid.getRegisteredDiagramsMetadata().some(({ id }) => id === zenuml.id);
+const init = hasZenUML ? Promise.resolve() : mermaid.registerExternalDiagrams([zenuml]);
 
 export const render = async (
   config: MermaidConfig,
