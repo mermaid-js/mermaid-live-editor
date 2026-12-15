@@ -125,47 +125,33 @@ const pie = 'pie\n  "A": 1\n  "B": 2';
 const slow = { timeout: 15_000 };
 
 describe('managed theme', () => {
-  it('derives the diagram type default once the code validates', slow, async () => {
+  it("sets mermaid's default theme once the code validates", slow, async () => {
     toggleDarkTheme(false);
     updateConfig('{}');
     updateCode(flowchart);
-    await waitForTheme('redux-color');
-    expect(readStoredState().mermaid).toBe('{\n  "theme": "redux-color"\n}');
-  });
-
-  it('follows the diagram type when the code changes', slow, async () => {
-    toggleDarkTheme(false);
-    updateConfig('{}');
-    updateCode(flowchart);
-    await waitForTheme('redux-color');
-    updateCode(pie);
     await waitForTheme('default');
+    expect(readStoredState().mermaid).toBe('{\n  "theme": "default"\n}');
   });
 
-  it('uses the redux dark variant in dark mode and switches back', slow, async () => {
+  it('uses the dark theme in dark mode and switches back', slow, async () => {
     updateConfig('{}');
     updateCode(flowchart);
-    toggleDarkTheme(true);
-    await waitForTheme('redux-dark-color');
-    toggleDarkTheme(false);
-    await waitForTheme('redux-color');
-  });
-
-  it('falls back to the dark theme for diagrams without a redux default', slow, async () => {
-    updateConfig('{}');
-    updateCode(pie);
     toggleDarkTheme(true);
     await waitForTheme('dark');
     toggleDarkTheme(false);
     await waitForTheme('default');
   });
 
-  it('replaces the legacy pinned "default" theme', slow, async () => {
-    toggleDarkTheme(false);
-    updateCode(flowchart);
-    updateConfig('{\n  "theme": "default"\n}');
-    await waitForTheme('redux-color');
-  });
+  it.each(['redux-color', 'redux-dark-color'])(
+    "replaces v12's %s default with mermaid's default",
+    slow,
+    async (theme) => {
+      toggleDarkTheme(false);
+      updateCode(flowchart);
+      updateConfig(`{\n  "theme": "${theme}"\n}`);
+      await waitForTheme('default');
+    }
+  );
 
   it('leaves a user-chosen theme alone', slow, async () => {
     updateCode(flowchart);
@@ -185,8 +171,8 @@ describe('managed theme', () => {
     toggleDarkTheme(false);
     updateCode(flowchart);
     updateConfig('{\n  "look": "classic"\n}');
-    await waitForTheme('redux-color');
-    expect(JSON.parse(inputState.mermaid)).toEqual({ look: 'classic', theme: 'redux-color' });
+    await waitForTheme('default');
+    expect(JSON.parse(inputState.mermaid)).toEqual({ look: 'classic', theme: 'default' });
   });
 
   it('does nothing while the config is not valid JSON', slow, async () => {
@@ -254,12 +240,12 @@ describe('waitForRender / markRenderSettled', () => {
 
   it('waits for managed-theme convergence triggered during validation', slow, async () => {
     toggleDarkTheme(false);
+    updateCode('not a diagram');
     updateConfig('{}');
-    updateCode(flowchart);
-    await waitForTheme('redux-color');
+    await settled();
     markRenderSettled(validatedState.version);
 
-    // Switch to pie (managed theme changes redux-color → default) and immediately wait.
+    // Once pie validates it has a diagram type, so the managed theme is written.
     updateCode(pie);
     let resolved = false;
     const pending = waitForRender().then(() => {

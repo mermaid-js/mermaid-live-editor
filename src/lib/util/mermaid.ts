@@ -2,7 +2,6 @@ import { CORE_DEFAULTS } from '@mermaid-js/core/config';
 import { diagramData } from '@mermaid-js/examples';
 import mermaid from '@mermaid-js/mermaid-max';
 import type { MermaidConfig, RenderResult } from 'mermaid';
-import { describeDiagram } from './diagramTypes';
 
 // v13 embeds icons in the SVG, including exports. Load only the packs used by the diagram.
 const solid = async () => (await import('@iconify-json/fa7-solid')).icons;
@@ -28,25 +27,7 @@ export const prefetchDiagram = async (code: string): Promise<void> => {
   await mermaid.parse(code, { suppressErrors: true });
 };
 
-// Preserve the editor's v12 palette for existing diagrams. v13 uses one global default.
-const reduxDiagrams = new Set([
-  'agentflow',
-  'class',
-  'er',
-  'flowchart',
-  'requirement',
-  'sequence',
-  'state',
-  'swimlane',
-  'usecase',
-  'venn'
-]);
-const globalDefaultTheme = CORE_DEFAULTS.theme ?? 'default';
-
-export const getDefaultTheme = (diagramType: string): string =>
-  reduxDiagrams.has(describeDiagram(diagramType)?.id ?? diagramType)
-    ? 'redux-color'
-    : globalDefaultTheme;
+export const defaultTheme = CORE_DEFAULTS.theme ?? 'default';
 
 /** Dark counterpart of a default theme: redux themes have -dark variants, anything else uses `dark`. */
 export const darkVariantOf = (theme: string): string => {
@@ -57,8 +38,8 @@ export const darkVariantOf = (theme: string): string => {
 };
 
 const managedThemes = new Set([
-  globalDefaultTheme,
-  darkVariantOf(globalDefaultTheme),
+  defaultTheme,
+  darkVariantOf(defaultTheme),
   'redux-color',
   'redux-dark-color'
 ]);

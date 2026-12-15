@@ -5,7 +5,7 @@ import { debounce } from 'lodash-es';
 import type { MermaidConfig } from 'mermaid';
 import { untrack } from 'svelte';
 import { env, MCBaseURL } from './env';
-import { darkVariantOf, getDefaultTheme, isManagedTheme, parse } from './mermaid';
+import { darkVariantOf, defaultTheme, isManagedTheme, parse } from './mermaid';
 import { readJSON, writeJSON } from './persist.svelte';
 import { formatJSON, pakoSerde, serializeState } from './serde';
 
@@ -316,10 +316,9 @@ export const updateConfig = (config: string, options?: UpdateOptions): void => {
 let siteDark = false;
 
 // The editor manages the diagram theme unless the user picked one of their
-// own. A missing theme, mermaid's global default, a config section's default
-// or any of their dark variants (see isManagedTheme) is replaced by the
-// current diagram type's default, or its dark counterpart while the site is
-// dark. Runs after every validation, since the diagram type may have changed,
+// own. A missing theme, mermaid's default or v12's redux-color default, or any
+// of their dark variants (see isManagedTheme) is replaced by mermaid's default,
+// or its dark counterpart while the site is dark. Runs after every validation, since the diagram type may have changed,
 // and whenever the site mode changes. Converges after one update: the next
 // validation finds the theme already in place. Reads are untracked so an
 // effect calling toggleDarkTheme does not subscribe to the input state.
@@ -337,7 +336,6 @@ const syncManagedTheme = (diagramType: string | undefined): void => {
     if (!isManagedTheme(config.theme)) {
       return;
     }
-    const defaultTheme = getDefaultTheme(diagramType);
     const theme = siteDark ? darkVariantOf(defaultTheme) : defaultTheme;
     if (config.theme === theme) {
       return;

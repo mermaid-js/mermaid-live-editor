@@ -43,17 +43,16 @@ const migrationVersion = (page: Page) =>
   );
 
 test.describe('Default theme config migration', () => {
-  test('replaces a legacy default-theme config with the diagram default', async ({ page }) => {
+  test("replaces a legacy default-theme config with mermaid's default", async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await seedLegacyInstall(page);
     await openEditor(page);
     await expect(page.locator('#view')).toContainText('Legacy');
     await expect.poll(() => migrationVersion(page)).toBe(1);
-    // A flowchart: mermaid 12's own default for it is redux-color.
-    await expect.poll(() => storedConfig(page)).toBe('{\n  "theme": "redux-color"\n}');
+    await expect.poll(() => storedConfig(page)).toBe('{\n  "theme": "default"\n}');
   });
 
-  test('uses the redux dark variant when the site is dark', async ({ page }) => {
+  test('uses the dark theme when the site is dark', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await seedLegacyInstall(page);
     await openEditor(page);
@@ -61,6 +60,6 @@ test.describe('Default theme config migration', () => {
     await expect.poll(() => migrationVersion(page)).toBe(1);
     await expect
       .poll(async () => JSON.parse((await storedConfig(page)) ?? '{}') as unknown)
-      .toEqual({ theme: 'redux-dark-color' });
+      .toEqual({ theme: 'dark' });
   });
 });

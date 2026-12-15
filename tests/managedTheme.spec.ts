@@ -14,19 +14,19 @@ test.describe('Managed theme', () => {
     await editPage.toggleSampleDiagrams();
   });
 
-  test('follows the diagram type', async ({ editPage, page }) => {
+  test("uses mermaid's default for every diagram type", async ({ editPage, page }) => {
     await editPage.loadSampleDiagram('Pie');
     await expect.poll(() => storedTheme(page)).toBe('default');
     await editPage.loadSampleDiagram('Flowchart');
-    await expect.poll(() => storedTheme(page)).toBe('redux-color');
+    await expect.poll(() => storedTheme(page)).toBe('default');
   });
 
   test('switches to the dark variant with the site theme', async ({ editPage, page }) => {
     await editPage.loadSampleDiagram('Flowchart');
-    await expect.poll(() => storedTheme(page)).toBe('redux-color');
+    await expect.poll(() => storedTheme(page)).toBe('default');
     await editPage.toggleTheme();
-    await expect.poll(() => storedTheme(page)).toBe('redux-dark-color');
+    await expect.poll(() => storedTheme(page)).toBe('dark');
     await editPage.toggleTheme();
-    await expect.poll(() => storedTheme(page)).toBe('redux-color');
+    await expect.poll(() => storedTheme(page)).toBe('default');
   });
 });

@@ -1,25 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import {
-  darkVariantOf,
-  getDefaultTheme,
-  getSampleDiagrams,
-  isManagedTheme,
-  render
-} from './mermaid';
+import { darkVariantOf, defaultTheme, getSampleDiagrams, isManagedTheme, render } from './mermaid';
 
-describe('getDefaultTheme', () => {
-  it.each([
-    ['flowchart-v2', 'redux-color'],
-    ['flowchart-elk', 'redux-color'],
-    ['classDiagram', 'redux-color'],
-    ['stateDiagram', 'redux-color'],
-    ['sequence', 'redux-color'],
-    ['pie', 'default'],
-    ['xychart', 'default'],
-    ['railroadAbnf', 'default'],
-    ['wardley', 'default']
-  ])('resolves %s to its config section default (%s)', (diagramType, theme) => {
-    expect(getDefaultTheme(diagramType)).toBe(theme);
+describe('defaultTheme', () => {
+  it("is mermaid's global default theme", () => {
+    expect(defaultTheme).toBe('default');
   });
 });
 
