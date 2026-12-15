@@ -84,22 +84,5 @@ export const getSampleDiagrams = (): Record<string, SampleExample[]> => {
       (a, b) => Number(b.isDefault ?? false) - Number(a.isDefault ?? false)
     );
   }
-  // The v13 beta examples omit Swimlane, which the editor already offered in v12.
-  samples.Swimlane ??= [
-    {
-      title: 'Order fulfillment',
-      isDefault: true,
-      code: `swimlane-beta LR
-  subgraph Customer
-    Order[Place order]
-    Receive[Receive parcel]
-  end
-  subgraph Warehouse
-    Pack[Pack items]
-    Ship[Ship parcel]
-  end
-  Order --> Pack --> Ship --> Receive`
-    }
-  ];
   return samples;
 };
