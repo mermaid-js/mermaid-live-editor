@@ -1,5 +1,4 @@
 <script lang="ts" generics="T = unknown">
-  import FontAwesome, { mayContainFontAwesome } from '#lib/components/FontAwesome.svelte';
   import { renderAndPlaceDiagram, type PlacedDiagram } from '#lib/util/renderView.js';
   import { uniqueId } from 'lodash-es';
   import type { MermaidConfig } from 'mermaid';
@@ -49,7 +48,6 @@
 
   let container: HTMLDivElement | undefined = $state();
   let view: HTMLDivElement | undefined = $state();
-  let waitForFontAwesomeToLoad: FontAwesome['waitForFontAwesomeToLoad'] | undefined = $state();
 
   let hasRendered = false;
   let lastCode = '';
@@ -98,12 +96,6 @@
         const startTime = Date.now();
         let renderStarted = false;
         try {
-          if (mayContainFontAwesome(currentCode)) {
-            await waitForFontAwesomeToLoad?.();
-          }
-          if (seq !== renderSeq) {
-            return;
-          }
           const parsedConfig =
             typeof currentConfig === 'string'
               ? (JSON.parse(currentConfig) as MermaidConfig)
@@ -156,8 +148,6 @@
     };
   });
 </script>
-
-<FontAwesome bind:waitForFontAwesomeToLoad />
 
 <div
   id={viewId}

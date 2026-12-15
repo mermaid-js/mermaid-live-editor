@@ -5,11 +5,8 @@ import {
   validatedState,
   waitForRender
 } from '#lib/util/state.svelte.js';
-import { version as FAVersion } from '@fortawesome/fontawesome-free/package.json';
 import dayjs from 'dayjs';
 import { toBase64 } from 'js-base64';
-
-const FONT_AWESOME_URL = `https://cdnjs.cloudflare.com/ajax/libs/font-awesome/${FAVersion}/css/all.min.css`;
 
 export type ImageSizeMode = 'auto' | 'width' | 'height';
 export interface ImageSize {
@@ -87,7 +84,6 @@ const getBase64SVG = (svg?: HTMLElement, width?: number, height?: number): strin
     .replaceAll(/<img([^>]*)>/g, (m, g: string) => `<img ${g} />`);
 
   return toBase64(`<?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet href="${FONT_AWESOME_URL}" type="text/css"?>
 ${svgString}`);
 };
 

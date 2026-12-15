@@ -48,6 +48,18 @@ describe('silentlySanitizeConfig', () => {
     expect(result).toEqual({ theme: 'dark' });
   });
 
+  it('strips v13 integrator and HTML plugin settings from shared config', () => {
+    const config = {
+      cdnBase: 'https://example.org',
+      html: { labels: true },
+      htmlLabels: true,
+      imageLabels: true,
+      linkSchemes: ['custom'],
+      theme: 'forest'
+    };
+    expect(silentlySanitizeConfig(JSON.stringify(config))).toEqual({ theme: 'forest' });
+  });
+
   it('should accept a config object', () => {
     expect(silentlySanitizeConfig({ theme: 'forest' })).toEqual({ theme: 'forest' });
   });

@@ -1,5 +1,11 @@
 import { describe, expect, it } from 'vitest';
-import { darkVariantOf, getDefaultTheme, getSampleDiagrams, isManagedTheme } from './mermaid';
+import {
+  darkVariantOf,
+  getDefaultTheme,
+  getSampleDiagrams,
+  isManagedTheme,
+  render
+} from './mermaid';
 
 describe('getDefaultTheme', () => {
   it.each([
@@ -61,5 +67,18 @@ describe('getSampleDiagrams', () => {
     for (const [name, examples] of Object.entries(samples)) {
       expect(examples[0].isDefault, `${name} should have its default example first`).toBe(true);
     }
+  });
+});
+
+describe('render', () => {
+  it.each(['elk', 'tidy-tree'])('loads %s and embeds label icons', async (layout) => {
+    const { svg, warnings } = await render(
+      { layout },
+      'flowchart TD\nA[fa:fa-car Car] --> B',
+      'test'
+    );
+    expect(warnings).toEqual([]);
+    expect(svg).toContain('<svg');
+    expect(svg).not.toContain('fa:fa-car');
   });
 });

@@ -1,7 +1,7 @@
 import { defaultState } from '#lib/constants.js';
+import { CORE_DEFAULTS, INTEGRATOR_ONLY_KEYS } from '@mermaid-js/core/config';
 import { get as lodashGet } from 'lodash-es';
 import type { MermaidConfig } from 'mermaid';
-import { defaultMermaidConfig } from './mermaid';
 import { formatJSON } from './serde';
 
 /**
@@ -49,9 +49,10 @@ function getUnsafePaths(object: object, unsafeKeys: string[], path: string[] = [
  * @returns List of unsafe paths.
  */
 export const findUnsafeConfigPaths = (config: MermaidConfig): string[][] => {
-  const secureKeys = defaultMermaidConfig.secure ?? [];
+  // Mermaid Max also reserves the HTML labels plugin's settings for the integrator.
+  const secureKeys = [...INTEGRATOR_ONLY_KEYS, 'html', 'htmlLabels'];
   return getUnsafePaths(config, secureKeys).filter((path) => {
-    return lodashGet(config, path) !== lodashGet(defaultMermaidConfig, path);
+    return lodashGet(config, path) !== lodashGet(CORE_DEFAULTS, path);
   });
 };
 

@@ -1,15 +1,10 @@
 import { C, defaultState } from '#lib/constants.js';
-import type { ErrorHash, MarkerData, State, ValidatedState } from '#lib/types.js';
+import type { State, ValidatedState } from '#lib/types.js';
 import { resolve } from '$app/paths';
 import { debounce } from 'lodash-es';
-import type { MermaidConfig } from 'mermaid';
+import { MermaidError, type MermaidConfig } from 'mermaid';
 import { untrack } from 'svelte';
 import { env, MCBaseURL } from './env';
-import {
-  extractErrorLineText,
-  findMostRelevantLineNumber,
-  replaceLineNumberInErrorMessage
-} from './errorHandling';
 import { darkVariantOf, getDefaultTheme, isManagedTheme, parse } from './mermaid';
 import { readJSON, writeJSON } from './persist.svelte';
 import { formatJSON, pakoSerde, serializeState } from './serde';
@@ -116,40 +111,18 @@ const processState = async (state: State) => {
   } catch (error) {
     processed.error = error as Error;
     console.error(error);
-    if (error && typeof error === 'object' && 'hash' in error) {
-      try {
-        let errorString = processed.error.toString();
-        const errorLineText = extractErrorLineText(errorString);
-        const realLineNumber = findMostRelevantLineNumber(errorLineText, state.code);
-
-        let first_line: number, last_line: number, first_column: number, last_column: number;
-        try {
-          ({ first_line, last_line, first_column, last_column } = (error.hash as ErrorHash).loc);
-        } catch {
-          const lineNo = findMostRelevantLineNumber(errorString, state.code);
-          first_line = lineNo;
-          last_line = lineNo + 1;
-          first_column = 0;
-          last_column = 0;
+    if (error instanceof MermaidError) {
+      // v13 reports one-based source positions, including front matter, just like Monaco.
+      processed.errorMarkers = [
+        {
+          endColumn: error.column + error.length,
+          endLineNumber: error.line,
+          message: error.message,
+          severity: 8,
+          startColumn: error.column,
+          startLineNumber: error.line
         }
-
-        if (realLineNumber !== -1) {
-          errorString = replaceLineNumberInErrorMessage(errorString, realLineNumber);
-        }
-
-        processed.error = new Error(errorString);
-        const marker: MarkerData = {
-          endColumn: last_column + (first_column === last_column ? 0 : 5),
-          endLineNumber: last_line + (realLineNumber - first_line),
-          message: errorString || 'Syntax error',
-          severity: 8, // Error
-          startColumn: first_column,
-          startLineNumber: realLineNumber
-        };
-        processed.errorMarkers = [marker];
-      } catch (error) {
-        console.error('Error without line helper', error);
-      }
+      ];
     }
   }
   return processed;

@@ -36,7 +36,7 @@ export const renderAndPlaceDiagram = async ({
     return { diagramType };
   }
   container.innerHTML = svg;
-  let graphDiv = document.querySelector<SVGSVGElement>(`#${viewId}`);
+  let graphDiv = container.querySelector<SVGSVGElement>(':scope > svg');
   if (!graphDiv) {
     throw new Error('graph-div not found');
   }
@@ -45,7 +45,7 @@ export const renderAndPlaceDiagram = async ({
     svg2roughjs.svg = graphDiv;
     await svg2roughjs.sketch();
     graphDiv.remove();
-    const sketch = document.querySelector<SVGSVGElement>(`${containerSelector} > svg`);
+    const sketch = container.querySelector<SVGSVGElement>(':scope > svg');
     if (!sketch) {
       throw new Error('sketch not found');
     }
@@ -61,7 +61,7 @@ export const renderAndPlaceDiagram = async ({
     graphDiv.setAttribute('height', '100%');
     graphDiv.style.maxWidth = '100%';
     if (bindFunctions) {
-      bindFunctions(graphDiv);
+      bindFunctions(container);
     }
   }
   return { diagramType, graphDiv };
