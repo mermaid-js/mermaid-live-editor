@@ -279,12 +279,3 @@ describe('waitForRender / markRenderSettled', () => {
     expect(resolved).toBe(true);
   });
 });
-
-it('places the syntax marker on the original line after front matter', slow, async () => {
-  updateCode('---\ntitle: Example\n---\ngraph TD\nA --> B -->');
-  await vi.waitFor(() => {
-    expect(validatedState.current.errorMarkers).toMatchObject([
-      { startLineNumber: 5, startColumn: 12, endLineNumber: 5 }
-    ]);
-  });
-});

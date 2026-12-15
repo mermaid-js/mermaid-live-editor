@@ -1,11 +1,8 @@
 <script lang="ts">
   import type { EditorProps } from '#lib/types.js';
   import { validatedState } from '#lib/util/state.svelte.js';
-  import { json, jsonLanguage } from '@codemirror/lang-json';
-  import { markdown } from '@codemirror/lang-markdown';
-  import { yamlFrontmatter } from '@codemirror/lang-yaml';
-  import { language } from '@codemirror/language';
-  import { Compartment, EditorState } from '@codemirror/state';
+  import { json } from '@codemirror/lang-json';
+  import { Compartment, EditorState, type Extension } from '@codemirror/state';
   import { EditorView } from '@codemirror/view';
   import { vsCodeDark } from '@fsegurai/codemirror-theme-vscode-dark';
   import { vsCodeLight } from '@fsegurai/codemirror-theme-vscode-light';
@@ -13,7 +10,10 @@
   import { mode } from 'mode-watcher';
   import { onMount } from 'svelte';
 
-  let editorView: EditorView | undefined;
+  let editorView = $state.raw<EditorView>();
+  let mermaidLanguage = $state.raw<Extension>([]);
+  const editorMode = $derived(validatedState.current.editorMode);
+  const jsonLanguage = json();
   let editorContainer: HTMLDivElement;
   // Deliberately not $state: the sync effect below both reads and writes it,
   // so a reactive currentText would make every keystroke re-run the effect
@@ -30,7 +30,21 @@
     });
   });
 
+  $effect(() => {
+    editorView?.dispatch({
+      effects: languageCompartment.reconfigure(
+        editorMode === 'config' ? jsonLanguage : mermaidLanguage
+      )
+    });
+  });
+
   onMount(() => {
+    void import('@mermaid-js/language-service-codemirror')
+      .then(({ mermaid }) => mermaid())
+      .then((extension) => {
+        if (editorView) mermaidLanguage = extension;
+      })
+      .catch((error: unknown) => console.error('Failed to load Mermaid language support', error));
     editorView = new EditorView({
       state: EditorState.create({
         doc: currentText,
@@ -66,6 +80,7 @@
 
     return () => {
       editorView?.destroy();
+      editorView = undefined;
     };
   });
 
@@ -82,17 +97,6 @@
         to: editorView.state.doc.length,
         insert: text
       }
-    });
-    const stateLanguage = editorView.state.facet(language);
-    const isStateJson = stateLanguage === jsonLanguage;
-    const isCodeJson = editorMode === 'config';
-    if (stateLanguage && isStateJson === isCodeJson) {
-      return;
-    }
-    editorView.dispatch({
-      effects: languageCompartment.reconfigure(
-        isCodeJson ? json() : yamlFrontmatter({ content: markdown() })
-      )
     });
   });
 </script>

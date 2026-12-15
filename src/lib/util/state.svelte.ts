@@ -2,7 +2,7 @@ import { C, defaultState } from '#lib/constants.js';
 import type { State, ValidatedState } from '#lib/types.js';
 import { resolve } from '$app/paths';
 import { debounce } from 'lodash-es';
-import { MermaidError, type MermaidConfig } from 'mermaid';
+import type { MermaidConfig } from 'mermaid';
 import { untrack } from 'svelte';
 import { env, MCBaseURL } from './env';
 import { darkVariantOf, getDefaultTheme, isManagedTheme, parse } from './mermaid';
@@ -30,7 +30,6 @@ const validatedStateOf = (state: State, serialized: string): ValidatedState => (
   ...state,
   editorMode: state.editorMode ?? 'code',
   error: undefined,
-  errorMarkers: [],
   serialized
 });
 
@@ -111,19 +110,6 @@ const processState = async (state: State) => {
   } catch (error) {
     processed.error = error as Error;
     console.error(error);
-    if (error instanceof MermaidError) {
-      // v13 reports one-based source positions, including front matter, just like Monaco.
-      processed.errorMarkers = [
-        {
-          endColumn: error.column + error.length,
-          endLineNumber: error.line,
-          message: error.message,
-          severity: 8,
-          startColumn: error.column,
-          startLineNumber: error.line
-        }
-      ];
-    }
   }
   return processed;
 };
