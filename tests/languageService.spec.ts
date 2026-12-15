@@ -21,17 +21,20 @@ for (const mobile of [false, true]) {
       .toBeGreaterThan(1);
 
     await content.click();
-    await page.keyboard.press('Control+a');
+    await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText('flowchart TD\n  su');
     await page.keyboard.press('Control+Space');
     const completions = page.locator(mobile ? '.cm-tooltip-autocomplete' : '.suggest-widget');
     await expect(completions).toContainText('subgraph');
     await page.keyboard.press('Escape');
-    await page.keyboard.press('Control+a');
+    await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText('flowchart TD\nA --> B -->');
-    await expect(
-      page.locator(mobile ? '.cm-lintRange-error' : '.squiggly-error').first()
-    ).toBeVisible();
+    if (mobile) {
+      // An error at the end of the text is a zero-width cm-lintPoint, which Playwright treats as hidden.
+      await expect(page.locator('.cm-lintRange-error, .cm-lintPoint-error').first()).toBeAttached();
+    } else {
+      await expect(page.locator('.squiggly-error').first()).toBeVisible();
+    }
     await editPage.setEditorMode('Config');
     await expect(content).toContainText('theme');
     await editPage.setEditorMode('Code');
