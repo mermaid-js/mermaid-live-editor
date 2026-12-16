@@ -36,7 +36,10 @@ export class SourceLink {
   private hover = $state.raw<SourceTarget>();
   private jump = $state.raw<{ target: SourceTarget; find: boolean }>();
 
-  constructor(private showEditor: () => void) {
+  constructor(
+    private showEditor: () => void,
+    private isMobile: () => boolean
+  ) {
     $effect(() => {
       const editor = this.editor;
       const diagram = this.diagram;
@@ -97,6 +100,7 @@ export class SourceLink {
       listener: (event: SVGElementEventMap[K]) => void
     ) => svg.addEventListener(type, listener, { signal: events.signal });
     let down: PointerEvent | undefined;
+    let lastTap: { id: string; time: number } | undefined;
     on('pointerdown', (event) => {
       down = automatic && event.isPrimary && event.button === 0 ? event : undefined;
     });
@@ -112,14 +116,26 @@ export class SourceLink {
     });
     on('pointercancel', () => {
       down = undefined;
+      lastTap = undefined;
     });
     on('click', (event) => {
+      const previous = lastTap;
+      lastTap = undefined;
       const modified = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
       if (!down || event.defaultPrevented || modified) return;
+      const requireDoubleTap = down.pointerType === 'touch' || this.isMobile();
       down = undefined;
       if (!(event.target instanceof Element) || event.target.closest(interactive)) return;
       const target = this.targetAt(event);
-      if (target) this.goTo(target);
+      if (!target) return;
+      if (
+        requireDoubleTap &&
+        (previous?.id !== target.id || event.timeStamp - previous.time > 350)
+      ) {
+        lastTap = { id: target.id, time: event.timeStamp };
+        return;
+      }
+      this.goTo(target);
     });
     return () => {
       container?.removeAttribute('data-source-linked');

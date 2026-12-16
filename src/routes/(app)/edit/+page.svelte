@@ -89,9 +89,12 @@
   let isMobile = $derived(width < 640);
   let isViewMode = $state(true);
   const sourceLink = setSourceLink(
-    new SourceLink(() => {
-      isViewMode = false;
-    })
+    new SourceLink(
+      () => {
+        isViewMode = false;
+      },
+      () => isMobile
+    )
   );
   let showEditorChooser = $state(false);
 
@@ -204,6 +207,7 @@
           <div class="absolute top-0 right-0">
             <PanZoomToolbar
               bind:sourceLink={sourceLink.enabled.value}
+              {isMobile}
               {panZoomState}
               {livePreviewHref} />
           </div>

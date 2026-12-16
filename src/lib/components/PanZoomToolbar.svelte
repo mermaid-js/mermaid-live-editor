@@ -14,11 +14,13 @@
   let {
     /** Embed/narrow frames: keep zoom buttons visible below the `sm` breakpoint. */
     compact = false,
+    isMobile = false,
     livePreviewHref,
     sourceLink = $bindable(),
     panZoomState
   }: {
     compact?: boolean;
+    isMobile?: boolean;
     /** When set, shows a live preview link. Omit for store-free embeds. */
     livePreviewHref?: string;
     sourceLink?: boolean;
@@ -36,7 +38,9 @@
       size="sm"
       data-testid={TID.sourceLink}
       aria-label="Link diagram to source"
-      title="Link diagram to source · Hover to highlight, click to jump">
+      title={isMobile
+        ? 'Link diagram to source · Double-tap to jump'
+        : 'Link diagram to source · Hover to highlight, click to jump'}>
       <HighlightCursorIcon />
     </Toggle>
     <Separator orientation="vertical" />

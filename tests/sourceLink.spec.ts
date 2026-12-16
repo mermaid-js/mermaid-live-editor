@@ -148,14 +148,26 @@ test('keeps navigation out of exported SVG', async ({ editPage, page }) => {
   expect(svg).not.toContain('data-source-highlight');
 });
 
-test('tapping a shape opens its source in CodeMirror', async ({ editPage, page }) => {
-  await page.setViewportSize({ width: 390, height: 844 });
-  await expect(page.locator('.cm-content')).toContainText('flowchart');
-  await expect(page.locator('#container')).toHaveAttribute('data-source-linked', '');
-  await editPage.view.locator('[data-ast="n:A"]').click();
-  await expect(page.locator('.cm-content')).toBeFocused();
-  await expect(
-    page.locator('.cm-content .source-range').filter({ hasText: 'Christmas' })
-  ).toBeVisible();
-  await expect(page.locator('#editorMode')).toHaveAttribute('aria-checked', 'false');
+test.describe('mobile source navigation', () => {
+  test.use({ hasTouch: true });
+
+  test('double-tapping the same shape opens its source in CodeMirror', async ({
+    editPage,
+    page
+  }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await expect(page.locator('.cm-content')).toContainText('flowchart');
+    await expect(page.locator('#container')).toHaveAttribute('data-source-linked', '');
+    const node = editPage.view.locator('[data-ast="n:A"]');
+    await editPage.view.locator('[data-ast="n:B"]').tap();
+    await expect(page.locator('#editorMode')).toHaveAttribute('aria-checked', 'true');
+    await node.tap();
+    await expect(page.locator('#editorMode')).toHaveAttribute('aria-checked', 'true');
+    await node.tap();
+    await expect(page.locator('.cm-content')).toBeFocused();
+    await expect(
+      page.locator('.cm-content .source-range').filter({ hasText: 'Christmas' })
+    ).toBeVisible();
+    await expect(page.locator('#editorMode')).toHaveAttribute('aria-checked', 'false');
+  });
 });
