@@ -67,7 +67,7 @@ export const defaultState: State = {
     C -->|One| D[Laptop]
     C -->|Two| E[iPhone]
     C -->|Three| F[fa:fa-car Car]
-  `,
+`,
   grid: true,
   // Empty on purpose: mermaid picks its own theme, look and layout per diagram type.
   mermaid: '{}',

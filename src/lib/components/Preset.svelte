@@ -45,7 +45,8 @@
   const samples = { ...getSampleDiagrams(), ...extras };
 
   const loadSampleDiagram = (diagramType: string, example: SampleExample): void => {
-    updateCode(example.code, { resetPanZoom: true });
+    // Keep the caret off the last element so loading a sample doesn't highlight it.
+    updateCode(`${example.code.trimEnd()}\n`, { resetPanZoom: true });
     logEvent('loadSampleDiagram', { diagramType, exampleTitle: example.title });
   };
 
