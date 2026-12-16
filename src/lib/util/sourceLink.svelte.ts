@@ -38,13 +38,7 @@ export class SourceLink {
     $effect(() => {
       const editor = this.editor;
       const diagram = this.diagram;
-      if (
-        !editor ||
-        !diagram ||
-        !this.enabled.value ||
-        inputState.code !== diagram.code ||
-        !this.active
-      ) {
+      if (!editor || !diagram || inputState.code !== diagram.code || !this.active) {
         return;
       }
       const doc = editor.snapshot();
@@ -71,7 +65,9 @@ export class SourceLink {
   private connect(svg: SVGSVGElement, doc: DocumentSnapshot, editor: SourceEditor) {
     const { shapes, index, idAt } = indexDiagram(svg, doc);
     const container = svg.parentElement;
-    container?.setAttribute('data-source-linked', '');
+    // Explicit context menu actions work even when automatic navigation is off.
+    const automatic = this.enabled.value;
+    if (automatic) container?.setAttribute('data-source-linked', '');
     const targetAt = (event: Event) => {
       const id = idAt(event);
       return id ? index.source(id) : undefined;
@@ -79,6 +75,7 @@ export class SourceLink {
 
     $effect(() => {
       const target = this.hover ?? this.jump?.target;
+      if (!automatic && !target) return;
       const ids = target ? [target.id] : this.selection ? index.ids(this.selection) : [];
       const highlighted = ids.flatMap((id) => shapes.get(id) ?? []);
       for (const el of highlighted) el.setAttribute('data-source-highlight', '');
@@ -97,7 +94,7 @@ export class SourceLink {
     svg.addEventListener(
       'pointerdown',
       (event) => {
-        down = event.isPrimary && event.button === 0 ? event : undefined;
+        down = automatic && event.isPrimary && event.button === 0 ? event : undefined;
         if (event.button === 2 || event.pointerType === 'touch') this.context = targetAt(event);
       },
       { signal }
@@ -107,7 +104,7 @@ export class SourceLink {
       (event) => {
         if (down && Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) > 5)
           down = undefined;
-        if (event.buttons || event.pointerType === 'touch') return;
+        if (!automatic || event.buttons || event.pointerType === 'touch') return;
         const id = idAt(event);
         if (this.hover?.id !== id) this.hover = id ? index.source(id) : undefined;
       },

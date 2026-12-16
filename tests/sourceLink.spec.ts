@@ -49,6 +49,35 @@ test('offers element actions and keeps references separate from the connecting e
     .toBe('A[Christmas] -->|Get money| B(Go shopping)');
 });
 
+test('keeps element actions available with automatic linking off', async ({ editPage, page }) => {
+  const toggle = page.getByTestId(TID.sourceLink);
+  const node = editPage.view.locator('[data-ast="n:A"]');
+  const marks = editPage.editor.locator('.source-range');
+  await expect(page.locator('#container')).toHaveAttribute('data-source-linked', '');
+  await toggle.click();
+  await node.click();
+  await expect(page.locator('.monaco-editor.focused')).toHaveCount(0);
+  await expect(marks).toHaveCount(0);
+
+  await node.click({ button: 'right' });
+  await expect(page.getByTestId(TID.contextMenuGoToSource)).toBeVisible();
+  await page.getByTestId(TID.contextMenuGoToSource).click();
+  await expect(page.locator('.monaco-editor.focused')).toBeVisible();
+  await expect(marks.filter({ hasText: 'Christmas' })).toBeVisible();
+  await page.keyboard.press('ArrowRight');
+  await expect(marks).toHaveCount(0);
+  await expect(editPage.view.locator('[data-source-highlight]')).toHaveCount(0);
+
+  await editPage.view.locator('[data-ast="n:C"]').click({ button: 'right' });
+  await page.getByTestId(TID.contextMenuFindReferences).click();
+  await expect(marks).toHaveCount(4);
+
+  await node.click({ button: 'right' });
+  await page.getByTestId(TID.contextMenuCopySource).click();
+  await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('A[Christmas]');
+  await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
+
 test('does not navigate while dragging, editing JSON or displaying stale source', async ({
   editPage,
   page
