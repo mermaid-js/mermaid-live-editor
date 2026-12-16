@@ -1,5 +1,27 @@
-import { describe, expect, it } from 'vitest';
+import { afterEach, describe, expect, it, vi } from 'vitest';
 import { darkVariantOf, getDefaultTheme, getSampleDiagrams, isManagedTheme } from './mermaid';
+
+describe('ZenUML registration', () => {
+  afterEach(() => vi.restoreAllMocks());
+
+  const load = async (ids: string[]) => {
+    vi.resetModules();
+    const { default: mermaid } = await import('mermaid');
+    vi.spyOn(mermaid, 'getRegisteredDiagramsMetadata').mockReturnValue(ids.map((id) => ({ id })));
+    const register = vi.spyOn(mermaid, 'registerExternalDiagrams').mockResolvedValue(undefined);
+    await import('./mermaid');
+    return register;
+  };
+
+  it('leaves a built-in ZenUML diagram in place', async () => {
+    expect(await load(['flowchart', 'zenuml'])).not.toHaveBeenCalled();
+  });
+
+  it('registers the external diagram when ZenUML is missing', async () => {
+    const register = await load(['flowchart']);
+    expect(register).toHaveBeenCalledExactlyOnceWith([expect.objectContaining({ id: 'zenuml' })]);
+  });
+});
 
 describe('getDefaultTheme', () => {
   it.each([
