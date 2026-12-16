@@ -1,5 +1,4 @@
 <script lang="ts" generics="T = unknown">
-  import FontAwesome, { mayContainFontAwesome } from '#lib/components/FontAwesome.svelte';
   import { renderAndPlaceDiagram, type PlacedDiagram } from '#lib/util/renderView.js';
   import { uniqueId } from 'lodash-es';
   import type { MermaidConfig } from 'mermaid';
@@ -14,6 +13,7 @@
     dark = false,
     dimmed = false,
     grid = true,
+    onCodeChange,
     onError,
     onPlaced,
     onRenderEnd,
@@ -33,6 +33,7 @@
     dark?: boolean;
     dimmed?: boolean;
     grid?: boolean;
+    onCodeChange?: (nextCode: string) => Promise<void> | void;
     onError?: (error: unknown, renderTimeMs: number, trigger: T) => void;
     onPlaced?: (placed: PlacedDiagram, renderTimeMs: number, trigger: T) => void;
     onRenderEnd?: () => void;
@@ -49,7 +50,6 @@
 
   let container: HTMLDivElement | undefined = $state();
   let view: HTMLDivElement | undefined = $state();
-  let waitForFontAwesomeToLoad: FontAwesome['waitForFontAwesomeToLoad'] | undefined = $state();
 
   let hasRendered = false;
   let lastCode = '';
@@ -98,12 +98,6 @@
         const startTime = Date.now();
         let renderStarted = false;
         try {
-          if (mayContainFontAwesome(currentCode)) {
-            await waitForFontAwesomeToLoad?.();
-          }
-          if (seq !== renderSeq) {
-            return;
-          }
           const parsedConfig =
             typeof currentConfig === 'string'
               ? (JSON.parse(currentConfig) as MermaidConfig)
@@ -119,6 +113,7 @@
             code: currentCode,
             config: parsedConfig,
             container: currentContainer,
+            onCodeChange,
             rough: currentRough,
             viewId: uniqueId(svgIdPrefix)
           });
@@ -156,8 +151,6 @@
     };
   });
 </script>
-
-<FontAwesome bind:waitForFontAwesomeToLoad />
 
 <div
   id={viewId}

@@ -24,7 +24,10 @@
   const initialConfig = sanitizedConfig;
   const initialTheme = (initialConfig.theme as string | undefined) ?? 'default';
   let theme = $state(initialTheme);
-  let look = $state((initialConfig.look as string | undefined) ?? 'classic');
+  const initialHandDrawn =
+    (initialConfig as { handDrawn?: boolean }).handDrawn === true ||
+    (initialConfig as { look?: unknown }).look === 'handDrawn';
+  let look = $state<(typeof MERMAID_LOOKS)[number]>(initialHandDrawn ? 'handDrawn' : 'classic');
   let mode = $state<EmbedMode>(isDarkTheme(initialTheme) ? 'dark' : 'light');
   let controls = $state(true);
   let grid = $state(true);

@@ -1,6 +1,6 @@
 import { injectHistoryIDs } from '#lib/components/History/historyState.svelte.js';
 import { persisted } from '#lib/util/persist.svelte.js';
-import { clearDefaultThemeConfig } from './state.svelte';
+import { clearDefaultThemeConfig, clearReduxThemeConfig } from './state.svelte';
 import { logEvent } from './stats';
 
 interface MigrationState {
@@ -13,7 +13,8 @@ interface MigrationState {
 // module is being evaluated.
 const getMigrations = (): Record<string, () => void> => ({
   injectHistoryIDs,
-  clearDefaultThemeConfig
+  clearDefaultThemeConfig,
+  clearReduxThemeConfig
 });
 
 const migrationState = persisted<MigrationState>('migrations', { version: -1 });

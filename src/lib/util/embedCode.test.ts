@@ -90,4 +90,10 @@ describe('buildEmbedCode', () => {
     const { url } = buildEmbedCode({ code, host: 'https://mermaid.live/' });
     expect(url).toMatch(/^https:\/\/mermaid\.live\/embed#/);
   });
+
+  it('should map look: handDrawn to handDrawn: true without writing the removed look key', () => {
+    const { url } = buildEmbedCode({ code, host, look: 'handDrawn', theme: 'default' });
+    const state = deserializeState(url.split('#')[1]);
+    expect(JSON.parse(state.mermaid)).toEqual({ handDrawn: true, theme: 'default' });
+  });
 });

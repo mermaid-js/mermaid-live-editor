@@ -2,16 +2,6 @@ import type { Component } from 'svelte';
 import type { HTMLInputTypeAttribute } from 'svelte/elements';
 import 'unplugin-icons/types/svelte';
 
-export interface MarkerData {
-  severity: number;
-  message: string;
-  source?: string;
-  startLineNumber: number;
-  startColumn: number;
-  endLineNumber: number;
-  endColumn: number;
-}
-
 export interface Tab {
   id: string;
   title: string;
@@ -35,7 +25,6 @@ export interface ValidatedState extends State {
   editorMode: EditorMode;
   diagramType?: string;
   error?: Error;
-  errorMarkers: MarkerData[];
   serialized: string;
 }
 
@@ -75,15 +64,6 @@ export type HistoryEntry = { id: string; state: State; time: number; url?: strin
 export type EditorMode = 'code' | 'config';
 
 export type Optional<T, K extends keyof T> = Pick<Partial<T>, K> & Omit<T, K>;
-
-export interface ErrorHash {
-  loc: {
-    first_line: number;
-    last_line: number;
-    first_column: number;
-    last_column: number;
-  };
-}
 
 export type InputType = Exclude<HTMLInputTypeAttribute, 'file'>;
 

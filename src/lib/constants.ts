@@ -54,7 +54,7 @@ export const MERMAID_THEMES = [
   'redux-dark-color'
 ] as const;
 
-export const MERMAID_LOOKS = ['classic', 'handDrawn', 'neo'] as const;
+export const MERMAID_LOOKS = ['classic', 'handDrawn'] as const;
 
 export const defaultState: State = {
   code: `flowchart TD

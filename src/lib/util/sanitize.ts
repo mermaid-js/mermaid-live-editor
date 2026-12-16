@@ -1,7 +1,7 @@
 import { defaultState } from '#lib/constants.js';
-import { get as lodashGet } from 'lodash-es';
+import { CORE_DEFAULTS, INTEGRATOR_ONLY_KEYS } from '@mermaid-js/core/config';
+import { get as lodashGet, isEqual } from 'lodash-es';
 import type { MermaidConfig } from 'mermaid';
-import { defaultMermaidConfig } from './mermaid';
 import { formatJSON } from './serde';
 
 /**
@@ -42,6 +42,18 @@ function getUnsafePaths(object: object, unsafeKeys: string[], path: string[] = [
   return unsafePaths;
 }
 
+// Safe defaults for Mermaid core plus the plugins pre-registered in Mermaid Max
+// (`@mermaid-js/plugin-html-labels` defaults to off; `@mermaid-js/plugin-interactions`
+// defaults `foldToggle` to true).
+const SAFE_CONFIG_DEFAULTS: Record<string, unknown> = {
+  ...CORE_DEFAULTS,
+  class: { ...(CORE_DEFAULTS as Record<string, object>).class, htmlLabels: false },
+  flowchart: { ...(CORE_DEFAULTS as Record<string, object>).flowchart, htmlLabels: false },
+  html: { labels: false },
+  htmlLabels: false,
+  interactions: { foldToggle: true }
+};
+
 /**
  * Finds unsafe paths in the config that differ from mermaid's own defaults.
  *
@@ -49,9 +61,10 @@ function getUnsafePaths(object: object, unsafeKeys: string[], path: string[] = [
  * @returns List of unsafe paths.
  */
 export const findUnsafeConfigPaths = (config: MermaidConfig): string[][] => {
-  const secureKeys = defaultMermaidConfig.secure ?? [];
+  // Mermaid Max also reserves the HTML labels and interactions plugins' settings for the integrator.
+  const secureKeys = [...INTEGRATOR_ONLY_KEYS, 'html', 'htmlLabels', 'interactions'];
   return getUnsafePaths(config, secureKeys).filter((path) => {
-    return lodashGet(config, path) !== lodashGet(defaultMermaidConfig, path);
+    return !isEqual(lodashGet(config, path), lodashGet(SAFE_CONFIG_DEFAULTS, path));
   });
 };
 
