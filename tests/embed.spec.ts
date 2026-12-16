@@ -106,20 +106,45 @@ base.describe('Embed page', () => {
   });
 });
 
-editorTest.describe('Share dialog embed section', () => {
-  editorTest('should only offer the live editor link and the embed', async ({ editPage, page }) => {
-    void editPage;
-    await page.getByRole('button', { name: 'Share' }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading', { name: 'Mermaid Live Editor' })).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: 'Embed' })).toBeVisible();
-    // The Mermaid Chart Playground is retired and must not be offered any more.
-    await expect(dialog).not.toContainText('Playground');
-  });
+editorTest.describe('Share dialog', () => {
+  editorTest(
+    'offers a snapshot and opens the same diagram in Mermaid.ai for live sharing',
+    async ({ editPage, page }) => {
+      void editPage;
+      await page.getByRole('button', { name: 'Share' }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByRole('heading', { name: 'Snapshot link' })).toBeVisible();
+      await expect(dialog.getByRole('textbox', { name: 'Snapshot link' })).toHaveValue(page.url());
+      await expect(dialog.getByRole('button', { name: 'Copy link' })).toBeVisible();
+      const liveLink = dialog.getByRole('link', { name: 'Open in Mermaid.ai' });
+      await expect(liveLink).toHaveAttribute('target', '_blank');
+      const url = new URL(await liveLink.evaluate((link: HTMLAnchorElement) => link.href));
+      expect(url.origin + url.pathname).toBe('https://mermaid.ai/app/plugin/save');
+      expect(url.searchParams.get('state')).toBe(new URL(page.url()).hash.slice(1));
+      expect(url.searchParams.get('utm_campaign')).toBe('share_live');
+      await expect(page.getByTestId(TID.embedSnippet)).toBeHidden();
+      // The Mermaid Chart Playground is retired and must not be offered any more.
+      await expect(dialog).not.toContainText('Playground');
+    }
+  );
+
+  editorTest(
+    'keeps snapshot sharing available for unsupported diagram types',
+    async ({ editPage, page }) => {
+      await editPage.toggleSampleDiagrams();
+      await editPage.loadSampleDiagram('ZenUML');
+      await editPage.checkInEditor('OrderController');
+      await page.getByRole('button', { name: 'Share' }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByRole('button', { name: 'Copy link' })).toBeVisible();
+      await expect(dialog.getByRole('link', { name: 'Open in Mermaid.ai' })).toHaveCount(0);
+    }
+  );
 
   editorTest('should offer iframe and web component snippets', async ({ editPage, page }) => {
     void editPage;
     await page.getByRole('button', { name: 'Share' }).click();
+    await page.getByText('Embed', { exact: true }).click();
     const snippet = page.getByTestId(TID.embedSnippet);
     await expect(snippet).toBeVisible();
     await expect(snippet).toHaveValue(/\/embed\?.*#pako:/);

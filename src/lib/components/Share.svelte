@@ -1,22 +1,35 @@
 <script lang="ts">
-  import { buttonVariants } from '#lib/components/ui/button/index.js';
+  import { Button, buttonVariants } from '#lib/components/ui/button/index.js';
   import * as Dialog from '#lib/components/ui/dialog/index.js';
   import { Input } from '#lib/components/ui/input/index.js';
-  import { Separator } from '#lib/components/ui/separator/index.js';
   import { Switch } from '#lib/components/ui/switch/index.js';
   import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
   import { MERMAID_LOOKS, MERMAID_THEMES, TID } from '#lib/constants.js';
+  import { describeDiagram } from '#lib/util/diagramTypes.js';
   import { isDarkTheme, type EmbedMode } from '#lib/util/embed.js';
   import { EMBED_IFRAME_SANDBOX, buildEmbedSnippets, buildEmbedUrls } from '#lib/util/embedCode.js';
+  import { env } from '#lib/util/env.js';
   import { silentlySanitizeConfig } from '#lib/util/sanitize.js';
-  import { validatedState } from '#lib/util/state.svelte.js';
+  import { urls, validatedState } from '#lib/util/state.svelte.js';
+  import { logMermaidChartClick } from '#lib/util/stats.js';
   import { copyToClipboard } from '#lib/util/util.js';
   import { asset, resolve } from '$app/paths';
+  import ChevronDown from 'lucide-svelte/icons/chevron-down';
+  import ExternalLink from 'lucide-svelte/icons/external-link';
+  import Link from 'lucide-svelte/icons/link';
   import CodeIcon from '~icons/material-symbols/code';
   import ShareIcon from '~icons/material-symbols/share';
   import CopyButton from './CopyButton.svelte';
   import CopyInput from './CopyInput.svelte';
 
+  // The address bar can lag behind the diagram while its hash update is debounced.
+  const snapshotUrl = $derived(
+    `${window.location.origin}${window.location.pathname}#${validatedState.current.serialized}`
+  );
+  const canShareLive = $derived(
+    env.isEnabledMermaidChartLinks &&
+      describeDiagram(validatedState.current.diagramType)?.externalServices
+  );
   const sanitizedConfig = $derived(silentlySanitizeConfig(validatedState.current.mermaid));
   // Deliberate initial-value capture: the embed form seeds from the config at
   // mount time and then owns its values.
@@ -56,34 +69,54 @@
 
 <Dialog.Root>
   <Dialog.Trigger class={buttonVariants({ size: 'sm' })}>Share</Dialog.Trigger>
-  <Dialog.Content class="max-h-[90vh] overflow-y-auto sm:max-w-xl">
+  <Dialog.Content
+    class="max-h-[90vh] w-[calc(100%-2rem)] gap-5 overflow-y-auto rounded-xl p-5 sm:max-w-xl sm:p-6">
     <Dialog.Header>
       <Dialog.Title class="flex items-center gap-2 text-xl">
-        <ShareIcon class="size-5" /> Shareable links
+        <ShareIcon class="size-5" /> Share diagram
       </Dialog.Title>
-      <Dialog.Description>Share your diagrams with others.</Dialog.Description>
     </Dialog.Header>
 
-    <div class="flex flex-col gap-4">
-      <div class="flex flex-col gap-2">
-        <h2 class="flex items-center gap-2">
-          <img class="size-5" src={asset('favicon.svg')} alt="Mermaid Live Editor" />
-          Mermaid Live Editor
+    <div class="flex min-w-0 flex-col gap-2">
+      <h2 class="flex items-center gap-2 font-medium">
+        <Link class="size-4" /> Snapshot link
+      </h2>
+      <Dialog.Description>
+        This link opens the current version. Later edits won’t change it.
+      </Dialog.Description>
+      <CopyInput value={snapshotUrl} label="Copy link" inputLabel="Snapshot link" />
+    </div>
+
+    {#if canShareLive}
+      <div class="flex flex-col items-start gap-2 rounded-lg bg-muted p-4">
+        <h2 class="flex items-center gap-2 font-medium">
+          <img class="size-5" src={asset('mermaidchart-logo.svg')} alt="" />
+          Share a live diagram
         </h2>
-        <CopyInput value={window.location.href} />
-        <Dialog.Description>
-          The content of the diagrams you create never leaves your browser.
-        </Dialog.Description>
+        <p class="text-sm text-muted-foreground">
+          Save a copy in Mermaid.ai and select <strong>Share</strong>. Edits to that copy appear at
+          the same link.
+        </p>
+        <Button
+          variant="outline"
+          class="mt-1 [&_svg]:size-4"
+          href={urls.current.mermaidChart({ medium: 'save_diagram', campaign: 'share_live' }).save}
+          target="_blank"
+          rel="noopener noreferrer"
+          onclick={() => logMermaidChartClick('shareLive')}>
+          Open in Mermaid.ai <ExternalLink aria-hidden="true" />
+        </Button>
       </div>
-      <Separator />
-      <div class="flex flex-col gap-3">
-        <h2 class="flex items-center gap-2">
-          <CodeIcon class="size-5" />
-          Embed
-        </h2>
-        <Dialog.Description>
-          Embed a live, interactive diagram in your own website or blog.
-        </Dialog.Description>
+    {/if}
+
+    <details class="group min-w-0 border-t pt-4">
+      <summary
+        class="flex cursor-pointer list-none items-center gap-2 rounded-sm font-medium [&::-webkit-details-marker]:hidden">
+        <CodeIcon class="size-5" /> Embed
+        <ChevronDown class="ml-auto size-4 group-open:rotate-180" />
+      </summary>
+      <div class="mt-3 flex flex-col gap-3">
+        <p class="text-sm text-muted-foreground">Embed this snapshot on your website or blog.</p>
         <div class="grid grid-cols-2 gap-3">
           <label class="flex flex-col gap-1 text-sm">
             Theme
@@ -172,6 +205,6 @@
           <CopyButton onclick={() => copyToClipboard(snippet)} />
         </div>
       </div>
-    </div>
+    </details>
   </Dialog.Content>
 </Dialog.Root>
