@@ -25,6 +25,8 @@ export class SourceLink {
   editor = $state.raw<SourceEditor>();
   diagram = $state.raw<Diagram>();
   context = $state.raw<SourceTarget>();
+  /** The element under a pointer event, while the preview is linked to the editor. */
+  targetAt: (event: Event) => SourceTarget | undefined = () => undefined;
   private active = $derived(
     !inputState.rough &&
       validatedState.current.editorMode === 'code' &&
@@ -49,7 +51,8 @@ export class SourceLink {
     });
   }
 
-  move(range: Range) {
+  /** Called on every caret move. Pass undefined when the editor moved the caret itself. */
+  move(range: Range | undefined) {
     this.selection = range;
     this.jump = undefined;
     this.hover = undefined;
@@ -68,7 +71,7 @@ export class SourceLink {
     // Explicit context menu actions work even when automatic navigation is off.
     const automatic = this.enabled.value;
     if (automatic) container?.setAttribute('data-source-linked', '');
-    const targetAt = (event: Event) => {
+    this.targetAt = (event) => {
       const id = idAt(event);
       return id ? index.source(id) : undefined;
     };
@@ -89,70 +92,39 @@ export class SourceLink {
     });
 
     const events = new AbortController();
-    const { signal } = events;
+    const on = <K extends keyof SVGElementEventMap>(
+      type: K,
+      listener: (event: SVGElementEventMap[K]) => void
+    ) => svg.addEventListener(type, listener, { signal: events.signal });
     let down: PointerEvent | undefined;
-    svg.addEventListener(
-      'pointerdown',
-      (event) => {
-        down = automatic && event.isPrimary && event.button === 0 ? event : undefined;
-        if (event.button === 2 || event.pointerType === 'touch') this.context = targetAt(event);
-      },
-      { signal }
-    );
-    svg.addEventListener(
-      'pointermove',
-      (event) => {
-        if (down && Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) > 5)
-          down = undefined;
-        if (!automatic || event.buttons || event.pointerType === 'touch') return;
-        const id = idAt(event);
-        if (this.hover?.id !== id) this.hover = id ? index.source(id) : undefined;
-      },
-      { signal }
-    );
-    svg.addEventListener(
-      'pointerleave',
-      () => {
-        this.hover = undefined;
-      },
-      { signal }
-    );
-    svg.addEventListener(
-      'pointercancel',
-      () => {
+    on('pointerdown', (event) => {
+      down = automatic && event.isPrimary && event.button === 0 ? event : undefined;
+    });
+    on('pointermove', (event) => {
+      if (down && Math.hypot(event.clientX - down.clientX, event.clientY - down.clientY) > 5)
         down = undefined;
-      },
-      { signal }
-    );
-    svg.addEventListener(
-      'contextmenu',
-      (event) => {
-        this.context = targetAt(event);
-      },
-      { signal }
-    );
-    svg.addEventListener(
-      'click',
-      (event) => {
-        if (
-          !down ||
-          event.defaultPrevented ||
-          event.ctrlKey ||
-          event.metaKey ||
-          event.altKey ||
-          event.shiftKey
-        )
-          return;
-        down = undefined;
-        if (!(event.target instanceof Element) || event.target.closest(interactive)) return;
-        const target = targetAt(event);
-        if (target) this.goTo(target);
-      },
-      { signal }
-    );
+      if (!automatic || event.buttons || event.pointerType === 'touch') return;
+      const id = idAt(event);
+      if (this.hover?.id !== id) this.hover = id ? index.source(id) : undefined;
+    });
+    on('pointerleave', () => {
+      this.hover = undefined;
+    });
+    on('pointercancel', () => {
+      down = undefined;
+    });
+    on('click', (event) => {
+      const modified = event.ctrlKey || event.metaKey || event.altKey || event.shiftKey;
+      if (!down || event.defaultPrevented || modified) return;
+      down = undefined;
+      if (!(event.target instanceof Element) || event.target.closest(interactive)) return;
+      const target = this.targetAt(event);
+      if (target) this.goTo(target);
+    });
     return () => {
       container?.removeAttribute('data-source-linked');
       events.abort();
+      this.targetAt = () => undefined;
       this.context = undefined;
       this.jump = undefined;
       this.hover = undefined;

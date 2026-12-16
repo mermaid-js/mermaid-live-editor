@@ -170,6 +170,11 @@
       ]
     });
 
+    const codeEditor = monaco.editor.create(divElement, editorOptions);
+    editor = codeEditor;
+    aiPromptManager.setEditor(codeEditor);
+    decorationsCollection = codeEditor.createDecorationsCollection([]);
+
     // Keep the model editable while the diagram language providers load.
     let registration: monaco.IDisposable | undefined;
     void registerMermaid(monaco)
@@ -180,8 +185,6 @@
         }
         registration = handle;
         monaco.editor.setModelLanguage(mermaidModel, handle.languageId);
-        if (!editor) return;
-        const codeEditor = editor;
         const marks = codeEditor.createDecorationsCollection();
         link.editor = {
           snapshot: () => snapshotOf(handle.service, mermaidModel),
@@ -202,17 +205,18 @@
         };
       })
       .catch((error: unknown) => console.error('Failed to load Mermaid language support', error));
-    editor = monaco.editor.create(divElement, editorOptions);
-    aiPromptManager.setEditor(editor);
-    decorationsCollection = editor.createDecorationsCollection([]);
 
-    editor.onDidChangeCursorSelection(({ selection }) => {
-      if (editor?.getModel() === mermaidModel) {
-        link.move({
-          start: mermaidModel.getOffsetAt(selection.getStartPosition()),
-          end: mermaidModel.getOffsetAt(selection.getEndPosition())
-        });
-      }
+    codeEditor.onDidChangeCursorSelection(({ selection }) => {
+      if (codeEditor.getModel() !== mermaidModel) return;
+      // Replacing the code from state puts the caret at the end. That isn't the user's selection.
+      link.move(
+        isUpdatingFromState
+          ? undefined
+          : {
+              start: mermaidModel.getOffsetAt(selection.getStartPosition()),
+              end: mermaidModel.getOffsetAt(selection.getEndPosition())
+            }
+      );
     });
 
     editor.onMouseDown((e) => {
