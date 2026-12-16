@@ -52,6 +52,10 @@
             );
             view.dispatch({ effects: marks.reconfigure(EditorView.decorations.of(decorations)) });
           },
+          select: ({ start, end }) => {
+            view.dispatch({ selection: { anchor: start, head: end }, scrollIntoView: true });
+            view.focus();
+          },
           reveal: (offset) => {
             view.dispatch({ selection: { anchor: offset }, scrollIntoView: true });
             view.focus();

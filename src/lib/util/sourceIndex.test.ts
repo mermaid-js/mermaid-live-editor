@@ -1,9 +1,11 @@
 import { createLanguageService } from '@mermaid-js/language-service';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { sourceIndex } from './sourceIndex';
+import { labelRange, sourceIndex, type SourceTarget } from './sourceIndex';
 
 const service = createLanguageService();
-beforeAll(async () => service.preload({ types: ['flowchart', 'sequence'] }));
+beforeAll(async () =>
+  service.preload({ types: ['flowchart', 'sequence', 'class', 'state', 'er'] })
+);
 
 const flow = 'flowchart TD\n  A --> B\n  B[Start] --> C\n  B --> D';
 const indexFlow = () =>
@@ -54,5 +56,56 @@ describe('source navigation', () => {
       text: 'Alice->>Bob: Hello',
       references: []
     });
+  });
+});
+
+describe('label ranges', () => {
+  const label = (type: string, code: string, id: string) => {
+    const doc = service.update(type, code);
+    const range = doc.rangeOf(id);
+    if (!range) throw new Error(`no range for ${id}`);
+    const target: SourceTarget = { id, range, references: [], text: '' };
+    const found = labelRange(doc, target);
+    return found && code.slice(found.start, found.end);
+  };
+  const flowchart = [
+    'flowchart TD',
+    '  A[Christmas] -->|Get money| B(Go shopping)',
+    '  B --> C{"Let me think"}',
+    '  C -- Two --> E[fa:fa-car Car]',
+    '  F["`**Bold** text`"]',
+    '  D'
+  ].join('\n');
+
+  it('selects node and edge labels without the labels of connected nodes', () => {
+    expect(label('flow', flowchart, 'n:A')).toBe('Christmas');
+    expect(label('flow', flowchart, 'e:A>B')).toBe('Get money');
+    expect(label('flow', flowchart, 'n:B')).toBe('Go shopping');
+    expect(label('flow', flowchart, 'e:C>E')).toBe('Two');
+    expect(label('flow', flowchart, 'n:E')).toBe('fa:fa-car Car');
+  });
+  it('keeps quotes and Markdown backticks out of the selection', () => {
+    expect(label('flow', flowchart, 'n:C')).toBe('Let me think');
+    expect(label('flow', flowchart, 'n:F')).toBe('**Bold** text');
+  });
+  it('finds no label for an unlabeled node or edge', () => {
+    expect(label('flow', flowchart, 'n:D')).toBeUndefined();
+    expect(label('flow', flowchart, 'e:B>C')).toBeUndefined();
+  });
+  it('drops the colon before class, state and sequence labels', () => {
+    expect(label('class', 'classDiagram\n  Animal <|-- Duck : inherits', 'e:Animal>Duck')).toBe(
+      'inherits'
+    );
+    expect(label('state', 'stateDiagram-v2\n  [*] --> Still : start', 'e:[*]start>Still')).toBe(
+      'start'
+    );
+    const sequence = 'sequenceDiagram\n  Alice->>Bob: Hello Bob\n  Note right of Bob: Thinking';
+    expect(label('sequence', sequence, 'm:Alice>Bob')).toBe('Hello Bob');
+    expect(label('sequence', sequence, 'note:1')).toBe('Thinking');
+  });
+  it('finds nothing where labels are not string tokens', () => {
+    expect(
+      label('er', 'erDiagram\n  CUSTOMER ||--o{ ORDER : places', 'e:CUSTOMER>ORDER')
+    ).toBeUndefined();
   });
 });

@@ -159,3 +159,21 @@ test('tapping a shape opens its source in CodeMirror', async ({ editPage, page }
   ).toBeVisible();
   await expect(page.locator('#editorMode')).toHaveAttribute('aria-checked', 'false');
 });
+
+test('double-clicking a label selects it in the code, so typing replaces it', async ({
+  editPage,
+  page
+}) => {
+  await expect(page.locator('#container')).toHaveAttribute('data-source-linked', '');
+  const viewport = page.locator('#container .svg-pan-zoom_viewport');
+  const zoom = await viewport.getAttribute('transform');
+  await editPage.view.getByText('Christmas').dblclick();
+  expect(await viewport.getAttribute('transform')).toBe(zoom);
+  await page.keyboard.type('Holiday');
+  await editPage.checkTextInView('Holiday');
+  await expect(editPage.editor).toContainText('A[Holiday] -->|Get money|');
+  await editPage.view.getByText('Get money').dblclick();
+  await page.keyboard.type('Save up');
+  await editPage.checkTextInView('Save up');
+  await expect(editPage.editor).toContainText('A[Holiday] -->|Save up| B(Go shopping)');
+});
