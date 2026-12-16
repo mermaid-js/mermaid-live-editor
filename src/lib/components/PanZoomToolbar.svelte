@@ -32,6 +32,7 @@
   {#if sourceLink !== undefined}
     <Toggle
       bind:pressed={sourceLink}
+      variant="toolbar"
       size="sm"
       data-testid={TID.sourceLink}
       aria-label="Link diagram to source"
