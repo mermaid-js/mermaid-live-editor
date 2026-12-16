@@ -320,7 +320,8 @@
 </script>
 
 <div class="relative h-full grow overflow-hidden">
-  <div bind:this={divElement} id="editor" class="h-full w-full"></div>
+  <!-- Fixed context menus mount beside the editor and inherit Monaco's theme variables here. -->
+  <div bind:this={divElement} id="editor" class="monaco-component h-full w-full"></div>
   <div bind:this={aiPromptPopupElement}>
     <AIPromptPopup
       show={showPopup}
