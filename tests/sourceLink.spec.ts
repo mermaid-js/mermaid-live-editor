@@ -33,6 +33,18 @@ test('links preview shapes to the editor and remembers the local toggle', async 
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 });
 
+test('clicking the preview background clears both highlights', async ({ editPage, page }) => {
+  const node = editPage.view.locator('[data-ast="n:A"]');
+  const marks = editPage.editor.locator('.source-range');
+  await expect(page.locator('#container')).toHaveAttribute('data-source-linked', '');
+  await node.click();
+  await expect(node).toHaveAttribute('data-source-highlight', '');
+  await expect(marks.first()).toBeVisible();
+  await editPage.view.click({ position: { x: 12, y: 120 } });
+  await expect(marks).toHaveCount(0);
+  await expect(editPage.view.locator('[data-source-highlight]')).toHaveCount(0);
+});
+
 test('loads samples without highlighting the element at the caret', async ({ editPage, page }) => {
   await editPage.toggleSampleDiagrams();
   await editPage.loadSampleDiagram('Pie');
@@ -169,5 +181,8 @@ test.describe('mobile source navigation', () => {
       page.locator('.cm-content .source-range').filter({ hasText: 'Christmas' })
     ).toBeVisible();
     await expect(page.locator('#editorMode')).toHaveAttribute('aria-checked', 'false');
+    await page.locator('#editorMode').tap();
+    await expect(page.locator('.cm-content .source-range')).toHaveCount(0);
+    await expect(editPage.view.locator('[data-source-highlight]')).toHaveCount(0);
   });
 });

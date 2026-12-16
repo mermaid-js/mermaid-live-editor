@@ -101,6 +101,16 @@ export class SourceLink {
     ) => svg.addEventListener(type, listener, { signal: events.signal });
     let down: PointerEvent | undefined;
     let lastTap: { id: string; time: number } | undefined;
+    document.addEventListener(
+      'pointerdown',
+      (event) => {
+        if (!event.isPrimary || event.button !== 0 || !(event.target instanceof Element)) return;
+        if (svg.contains(event.target) && idAt(event)) return;
+        lastTap = undefined;
+        if (!event.target.closest('.source-range')) this.move(undefined);
+      },
+      { capture: true, signal: events.signal }
+    );
     on('pointerdown', (event) => {
       down = automatic && event.isPrimary && event.button === 0 ? event : undefined;
     });
