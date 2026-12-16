@@ -50,6 +50,9 @@ const fixForeignObjectClipping = (svg: HTMLElement) => {
 
 const getSvgElement = () => {
   const svgElement = document.querySelector('#container svg')?.cloneNode(true) as HTMLElement;
+  // Editor-only selection is transient, even when the source is included in the SVG.
+  for (const el of svgElement.querySelectorAll('[data-source-highlight]'))
+    el.removeAttribute('data-source-highlight');
   svgElement.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
   return svgElement;
 };

@@ -4,7 +4,8 @@
   import { urls, validatedState } from '#lib/util/state.svelte.js';
   import { logMermaidChartClick } from '#lib/util/stats.js';
   import { AIPromptViewZoneManager } from '#lib/util/AIPromptViewZoneManager.js';
-  import { registerMermaid } from '@mermaid-js/language-service-monaco';
+  import { getSourceLink } from '#lib/util/sourceLink.svelte.js';
+  import { registerMermaid, snapshotOf, toRange } from '@mermaid-js/language-service-monaco';
   import { mode } from 'mode-watcher';
   import * as monaco from 'monaco-editor';
   import monacoEditorWorker from 'monaco-editor/editor/editor.worker?worker';
@@ -12,6 +13,7 @@
   import { onMount } from 'svelte';
   import AIPromptPopup from './AIPromptPopup.svelte';
 
+  const link = getSourceLink();
   const { onUpdate }: EditorProps = $props();
 
   let divElement: HTMLDivElement | undefined = $state();
@@ -178,11 +180,40 @@
         }
         registration = handle;
         monaco.editor.setModelLanguage(mermaidModel, handle.languageId);
+        if (!editor) return;
+        const codeEditor = editor;
+        const marks = codeEditor.createDecorationsCollection();
+        link.editor = {
+          snapshot: () => snapshotOf(handle.service, mermaidModel),
+          highlight: (ranges) => {
+            marks.set(
+              ranges.map((range) => ({
+                range: toRange(mermaidModel, range),
+                options: { inlineClassName: 'source-range' }
+              }))
+            );
+          },
+          reveal: (offset) => {
+            const position = mermaidModel.getPositionAt(offset);
+            codeEditor.setPosition(position);
+            codeEditor.revealPositionInCenterIfOutsideViewport(position);
+            codeEditor.focus();
+          }
+        };
       })
       .catch((error: unknown) => console.error('Failed to load Mermaid language support', error));
     editor = monaco.editor.create(divElement, editorOptions);
     aiPromptManager.setEditor(editor);
     decorationsCollection = editor.createDecorationsCollection([]);
+
+    editor.onDidChangeCursorSelection(({ selection }) => {
+      if (editor?.getModel() === mermaidModel) {
+        link.move({
+          start: mermaidModel.getOffsetAt(selection.getStartPosition()),
+          end: mermaidModel.getOffsetAt(selection.getEndPosition())
+        });
+      }
+    });
 
     editor.onMouseDown((e) => {
       const isGutter = e.target.type === monaco.editor.MouseTargetType.GUTTER_GLYPH_MARGIN;
@@ -232,6 +263,7 @@
     renderAIPromptGutterGlyphIcon();
 
     return () => {
+      link.editor = undefined;
       resizeObserver.disconnect();
       jsonModel.dispose();
       mermaidModel.dispose();

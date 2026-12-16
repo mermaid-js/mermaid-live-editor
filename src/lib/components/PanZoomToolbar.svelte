@@ -4,6 +4,8 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import { Separator } from '#lib/components/ui/separator/index.js';
   import type { PanZoomState } from '#lib/util/panZoom.js';
+  import { Toggle } from '#lib/components/ui/toggle/index.js';
+  import LinkIcon from '~icons/material-symbols/link-rounded';
   import ExpandIcon from '~icons/material-symbols/open-in-full-rounded';
   import ArrowsToCircleIcon from '~icons/material-symbols/screenshot-frame-2';
   import MagnifyingGlassPlusIcon from '~icons/material-symbols/zoom-in';
@@ -13,11 +15,13 @@
     /** Embed/narrow frames: keep zoom buttons visible below the `sm` breakpoint. */
     compact = false,
     livePreviewHref,
+    sourceLink = $bindable(),
     panZoomState
   }: {
     compact?: boolean;
     /** When set, shows a live preview link. Omit for store-free embeds. */
     livePreviewHref?: string;
+    sourceLink?: boolean;
     panZoomState: PanZoomState;
   } = $props();
 
@@ -25,6 +29,17 @@
 </script>
 
 <FloatingToolbar>
+  {#if sourceLink !== undefined}
+    <Toggle
+      bind:pressed={sourceLink}
+      size="sm"
+      data-testid={TID.sourceLink}
+      aria-label="Link diagram to source"
+      title="Link diagram to source · Hover to highlight, click to jump">
+      <LinkIcon />
+    </Toggle>
+    <Separator orientation="vertical" />
+  {/if}
   <Button variant="ghost" size="icon" title="Reset view" onclick={() => panZoomState.reset()}>
     <ArrowsToCircleIcon />
   </Button>
