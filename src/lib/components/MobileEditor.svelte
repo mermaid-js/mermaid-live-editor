@@ -23,6 +23,7 @@
   const themeCompartment = new Compartment();
   const link = getSourceLink();
   const marks = new Compartment();
+  const mark = Decoration.mark({ class: 'source-range' });
   const languageCompartment = new Compartment();
 
   const { onUpdate }: EditorProps = $props();
@@ -45,7 +46,6 @@
         link.editor = {
           snapshot: () => mermaidSnapshot(view.state),
           highlight: (ranges) => {
-            const mark = Decoration.mark({ class: 'source-range' });
             const decorations = Decoration.set(
               ranges.filter((r) => r.end > r.start).map((r) => mark.range(r.start, r.end)),
               true

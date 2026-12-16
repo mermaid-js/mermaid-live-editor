@@ -184,11 +184,11 @@
     if (open) logEvent('contextMenu', { action: 'open' });
   }}>
   <ContextMenu.Trigger
-    onpointerdowncapture={() => {
-      link.context = undefined;
+    onpointerdowncapture={(event) => {
+      link.context = link.targetAt(event);
     }}
-    oncontextmenucapture={() => {
-      link.context = undefined;
+    oncontextmenucapture={(event) => {
+      link.context = link.targetAt(event);
     }}
     class="h-full w-full"
     data-testid={TID.diagramContextMenuTrigger}>

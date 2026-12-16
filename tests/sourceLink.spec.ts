@@ -1,4 +1,5 @@
-import { TID } from '#lib/constants.ts';
+import { defaultState, TID } from '#lib/constants.ts';
+import { serializeState } from '#lib/util/serde.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test } from './test';
 
@@ -32,10 +33,7 @@ test('links preview shapes to the editor and remembers the local toggle', async 
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 });
 
-test('loads samples with an empty final line and no highlighted element', async ({
-  editPage,
-  page
-}) => {
+test('loads samples without highlighting the element at the caret', async ({ editPage, page }) => {
   await editPage.toggleSampleDiagrams();
   await editPage.loadSampleDiagram('Pie');
   await editPage.checkTextInView('Pets adopted by volunteers');
@@ -43,7 +41,18 @@ test('loads samples with an empty final line and no highlighted element', async 
   await editPage.checkTextInView('Christmas');
   await expect(page.locator('#container')).toHaveAttribute('data-source-linked', '');
   await expect(editPage.view.locator('[data-source-highlight]')).toHaveCount(0);
-  await expect(editPage.editor.locator('.view-line').last()).toHaveText('');
+});
+
+test('loads a shared diagram without a trailing newline and highlights nothing', async ({
+  editPage,
+  page
+}) => {
+  const code = 'flowchart TD\n  A[Start] --> B[End]';
+  await page.goto('about:blank');
+  await page.goto(`/edit#${serializeState({ ...defaultState, code })}`);
+  await editPage.checkTextInView('End');
+  await expect(page.locator('#container')).toHaveAttribute('data-source-linked', '');
+  await expect(editPage.view.locator('[data-source-highlight]')).toHaveCount(0);
 });
 
 test('offers element actions and keeps references separate from the connecting edge', async ({

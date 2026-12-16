@@ -238,19 +238,3 @@
 </div>
 
 <EditorChooserModal bind:open={showEditorChooser} />
-
-<style>
-  :global(.source-range) {
-    background: color-mix(in srgb, var(--accent) 16%, transparent);
-  }
-
-  :global(#container [data-source-highlight]) {
-    filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 55%, transparent));
-    cursor: pointer;
-  }
-
-  :global(#container [data-source-highlight] > :is(rect, polygon, ellipse, path, line)) {
-    stroke: var(--accent);
-    stroke-width: 2.5px;
-  }
-</style>
