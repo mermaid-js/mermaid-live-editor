@@ -4,7 +4,7 @@
   import { validatedState } from '#lib/util/state.svelte.js';
   import { json } from '@codemirror/lang-json';
   import { Compartment, EditorState, type Extension } from '@codemirror/state';
-  import { Decoration, EditorView } from '@codemirror/view';
+  import { Decoration, EditorView, tooltips } from '@codemirror/view';
   import { vsCodeDark } from '@fsegurai/codemirror-theme-vscode-dark';
   import { vsCodeLight } from '@fsegurai/codemirror-theme-vscode-light';
   import { basicSetup } from 'codemirror';
@@ -64,6 +64,7 @@
         doc: currentText,
         extensions: [
           basicSetup,
+          tooltips({ parent: document.body }),
           marks.of([]),
           languageCompartment.of([]),
           themeCompartment.of([]),

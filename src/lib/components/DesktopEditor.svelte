@@ -20,6 +20,7 @@
   let aiPromptPopupElement: HTMLDivElement | undefined = $state();
   let editor: monaco.editor.IStandaloneCodeEditor | undefined;
   let editorOptions = {
+    fixedOverflowWidgets: true,
     glyphMargin: true,
     lineNumbersMinChars: 4,
     minimap: {
