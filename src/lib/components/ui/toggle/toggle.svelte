@@ -2,10 +2,12 @@
   import { type VariantProps, tv } from 'tailwind-variants';
 
   export const toggleVariants = tv({
-    base: 'hover:bg-muted hover:text-muted-foreground focus-visible:ring-ring data-[state=on]:bg-primary data-[state=on]:text-primary-foreground inline-flex items-center justify-center gap-1 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0',
+    base: 'focus-visible:ring-ring data-[state=on]:bg-toggle-on data-[state=on]:text-primary-foreground inline-flex items-center justify-center gap-1 rounded-md text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-1 disabled:pointer-events-none disabled:opacity-50 [&_svg]:pointer-events-none [&_svg]:size-6 [&_svg]:shrink-0',
     variants: {
       variant: {
-        default: 'bg-transparent',
+        default: 'bg-transparent hover:bg-muted hover:text-muted-foreground',
+        toolbar:
+          'bg-transparent hover:bg-primary hover:text-primary-foreground data-[state=on]:hover:bg-primary',
         outline:
           'border-input hover:bg-primary/80 hover:text-primary-foreground border bg-transparent'
       },
