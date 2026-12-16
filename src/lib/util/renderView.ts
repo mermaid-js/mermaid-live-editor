@@ -19,6 +19,7 @@ export const renderAndPlaceDiagram = async ({
   code,
   config,
   container,
+  onCodeChange,
   rough,
   viewId
 }: {
@@ -26,6 +27,7 @@ export const renderAndPlaceDiagram = async ({
   config: MermaidConfig;
   /** Must have an `id` — Svg2Roughjs addresses the container by CSS selector. */
   container: HTMLDivElement;
+  onCodeChange?: (nextCode: string) => Promise<void> | void;
   rough: boolean;
   viewId: string;
 }): Promise<PlacedDiagram> => {
@@ -61,7 +63,17 @@ export const renderAndPlaceDiagram = async ({
     graphDiv.setAttribute('height', '100%');
     graphDiv.style.maxWidth = '100%';
     if (bindFunctions) {
-      bindFunctions(container);
+      bindFunctions(
+        container,
+        onCodeChange
+          ? {
+              rerender: async (nextCode) => {
+                await onCodeChange(nextCode);
+              },
+              source: code
+            }
+          : undefined
+      );
     }
   }
   return { diagramType, graphDiv };

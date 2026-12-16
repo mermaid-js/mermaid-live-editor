@@ -34,9 +34,56 @@
   let lastMouseLine = 0;
   const aiPromptManager = new AIPromptViewZoneManager();
 
+  let themesDefined = false;
+  const ensureMermaidThemes = () => {
+    if (themesDefined) {
+      return;
+    }
+    themesDefined = true;
+    monaco.editor.defineTheme('mermaid', {
+      base: 'vs',
+      colors: {},
+      inherit: true,
+      rules: [
+        { foreground: '1f6feb', token: 'node' },
+        { fontStyle: 'bold', foreground: '1f6feb', token: 'node.declaration' },
+        { fontStyle: 'bold', foreground: '1f6feb', token: 'node.definition' },
+        { foreground: '8250df', token: 'subgraph' },
+        { fontStyle: 'bold', foreground: '8250df', token: 'subgraph.declaration' },
+        { fontStyle: 'bold', foreground: '8250df', token: 'subgraph.definition' },
+        { foreground: 'bc4c00', token: 'class' },
+        { fontStyle: 'bold', foreground: 'bc4c00', token: 'class.declaration' },
+        { fontStyle: 'bold', foreground: 'bc4c00', token: 'class.definition' },
+        { foreground: '0070c1', token: 'enumMember' },
+        { foreground: '795e26', token: 'function' },
+        { foreground: '808080', token: 'macro' }
+      ]
+    });
+    monaco.editor.defineTheme('mermaid-dark', {
+      base: 'vs-dark',
+      colors: {},
+      inherit: true,
+      rules: [
+        { foreground: '9cdcfe', token: 'node' },
+        { fontStyle: 'bold', foreground: '9cdcfe', token: 'node.declaration' },
+        { fontStyle: 'bold', foreground: '9cdcfe', token: 'node.definition' },
+        { foreground: 'c586c0', token: 'subgraph' },
+        { fontStyle: 'bold', foreground: 'c586c0', token: 'subgraph.declaration' },
+        { fontStyle: 'bold', foreground: 'c586c0', token: 'subgraph.definition' },
+        { foreground: '4ec9b0', token: 'class' },
+        { fontStyle: 'bold', foreground: '4ec9b0', token: 'class.declaration' },
+        { fontStyle: 'bold', foreground: '4ec9b0', token: 'class.definition' },
+        { foreground: '4fc1ff', token: 'enumMember' },
+        { foreground: 'dcdcaa', token: 'function' },
+        { foreground: 'cc6666', token: 'macro' }
+      ]
+    });
+  };
+
   const applyEditorTheme = (currentMode: typeof mode.current) => {
     if (!editor) return;
-    monaco.editor.setTheme(currentMode === 'dark' ? 'vs-dark' : 'vs');
+    ensureMermaidThemes();
+    monaco.editor.setTheme(currentMode === 'dark' ? 'mermaid-dark' : 'mermaid');
     divElement?.classList.toggle('mermaid-dark', currentMode === 'dark');
   };
 

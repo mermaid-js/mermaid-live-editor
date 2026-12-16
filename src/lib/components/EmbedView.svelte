@@ -33,6 +33,7 @@
     zoom?: number;
   } = $props();
 
+  let activeCode = $derived(code);
   let error = $state<string | undefined>();
   const trigger = $derived<EmbedTrigger>({ pan, zoom });
   const viewportKey = $derived(`${pan?.x ?? ''},${pan?.y ?? ''},${zoom ?? ''}`);
@@ -55,7 +56,7 @@
 </script>
 
 <DiagramCanvas
-  {code}
+  code={activeCode}
   {config}
   {dark}
   {grid}
@@ -66,6 +67,9 @@
   svgIdPrefix="embed-graph-"
   renderKey={viewportKey}
   triggerKey={trigger}
+  onCodeChange={(nextCode) => {
+    activeCode = nextCode;
+  }}
   onPlaced={handlePlaced}
   onError={handleError} />
 

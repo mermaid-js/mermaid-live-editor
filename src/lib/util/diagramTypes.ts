@@ -24,6 +24,7 @@ export interface DiagramInfo {
 type DiagramTraits = Partial<Omit<DiagramInfo, 'id'>>;
 
 const aliases: Record<string, string> = {
+  c4beta: 'c4',
   classDiagram: 'class',
   'flowchart-elk': 'flowchart',
   'flowchart-v2': 'flowchart',

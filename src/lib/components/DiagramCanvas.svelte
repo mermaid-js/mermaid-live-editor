@@ -13,6 +13,7 @@
     dark = false,
     dimmed = false,
     grid = true,
+    onCodeChange,
     onError,
     onPlaced,
     onRenderEnd,
@@ -32,6 +33,7 @@
     dark?: boolean;
     dimmed?: boolean;
     grid?: boolean;
+    onCodeChange?: (nextCode: string) => Promise<void> | void;
     onError?: (error: unknown, renderTimeMs: number, trigger: T) => void;
     onPlaced?: (placed: PlacedDiagram, renderTimeMs: number, trigger: T) => void;
     onRenderEnd?: () => void;
@@ -111,6 +113,7 @@
             code: currentCode,
             config: parsedConfig,
             container: currentContainer,
+            onCodeChange,
             rough: currentRough,
             viewId: uniqueId(svgIdPrefix)
           });

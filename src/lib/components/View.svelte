@@ -8,6 +8,7 @@
     markRenderSettled,
     markRenderStarted,
     reportRenderTime,
+    updateCode,
     updateCodeStore,
     validatedState
   } from '#lib/util/state.svelte.js';
@@ -116,6 +117,7 @@
   renderKey={currentState.panZoom ?? true}
   triggerKey={trigger}
   onPlaced={handlePlaced}
+  onCodeChange={isLivePreview ? undefined : (nextCode) => updateCode(nextCode)}
   onRenderStart={markRenderStarted}
   onRenderEnd={markRenderEnded}
   onSkipped={handleSkipped}

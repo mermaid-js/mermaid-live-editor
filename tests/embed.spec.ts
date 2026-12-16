@@ -95,6 +95,15 @@ base.describe('Embed page', () => {
     );
     await expect(page.locator('#embed-view')).toContainText('HashCode');
   });
+
+  base('toggles collapsible JSON rows interactively in /embed', async ({ page }) => {
+    failOnDialog(page);
+    const jsonDiagram = 'json\n{"user": {"name": "Ada", "role": "Engineer"}}';
+    await page.goto(`/embed#code:${encodeURIComponent(jsonDiagram)}`);
+    await expect(page.locator('#embed-view')).toContainText('Engineer');
+    await page.locator('#embed-container svg g.json-row[data-id="user"]').click();
+    await expect(page.locator('#embed-view')).not.toContainText('Engineer');
+  });
 });
 
 editorTest.describe('Share dialog embed section', () => {

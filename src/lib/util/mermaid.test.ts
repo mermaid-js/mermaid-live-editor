@@ -1,5 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { darkVariantOf, defaultTheme, getSampleDiagrams, isManagedTheme, render } from './mermaid';
+import {
+  darkVariantOf,
+  defaultTheme,
+  getSampleDiagrams,
+  isManagedTheme,
+  parse,
+  render
+} from './mermaid';
 
 describe('defaultTheme', () => {
   it("is mermaid's global default theme", () => {
@@ -20,14 +27,23 @@ describe('darkVariantOf', () => {
 });
 
 describe('isManagedTheme', () => {
-  it('treats a missing theme and every derivable default as editor-managed', () => {
-    for (const theme of [undefined, 'default', 'dark', 'redux-color', 'redux-dark-color']) {
+  it('treats a missing theme and mermaid’s light/dark defaults as editor-managed', () => {
+    for (const theme of [undefined, 'default', 'dark']) {
       expect(isManagedTheme(theme), String(theme)).toBe(true);
     }
   });
 
-  it('treats any other theme as the user’s choice', () => {
-    for (const theme of ['forest', 'neutral', 'neo', 'base', 'redux', 42]) {
+  it('treats any other theme (including redux-color) as the user’s choice', () => {
+    for (const theme of [
+      'forest',
+      'neutral',
+      'neo',
+      'base',
+      'redux',
+      'redux-color',
+      'redux-dark-color',
+      42
+    ]) {
       expect(isManagedTheme(theme), String(theme)).toBe(false);
     }
   });
@@ -51,6 +67,20 @@ describe('getSampleDiagrams', () => {
     for (const [name, examples] of Object.entries(samples)) {
       expect(examples[0].isDefault, `${name} should have its default example first`).toBe(true);
     }
+  });
+
+  it('includes a Swimlane sample', () => {
+    expect(samples.Swimlane?.length).toBeGreaterThan(0);
+  });
+});
+
+describe('parse', () => {
+  it('honors per-diagram config limits such as maxTextSize', async () => {
+    const code = 'flowchart TD\n  A --> B';
+    await expect(parse(code, { maxTextSize: 5 })).rejects.toThrow(/maxTextSize/);
+    await expect(parse(code, { maxTextSize: 100 })).resolves.toMatchObject({
+      diagramType: 'flowchart-v2'
+    });
   });
 });
 

@@ -12,13 +12,13 @@
 
   let editorView = $state.raw<EditorView>();
   let mermaidLanguage = $state.raw<Extension>([]);
-  const editorMode = $derived(validatedState.current.editorMode);
   const jsonLanguage = json();
   let editorContainer: HTMLDivElement;
   // Deliberately not $state: the sync effect below both reads and writes it,
   // so a reactive currentText would make every keystroke re-run the effect
   // against the not-yet-revalidated state and revert the user's input.
   let currentText = '';
+  let currentLanguage: Extension | undefined;
   const themeCompartment = new Compartment();
   const languageCompartment = new Compartment();
 
@@ -27,14 +27,6 @@
   $effect(() => {
     editorView?.dispatch({
       effects: themeCompartment.reconfigure(mode.current === 'dark' ? vsCodeDark : vsCodeLight)
-    });
-  });
-
-  $effect(() => {
-    editorView?.dispatch({
-      effects: languageCompartment.reconfigure(
-        editorMode === 'config' ? jsonLanguage : mermaidLanguage
-      )
     });
   });
 
@@ -81,22 +73,35 @@
     return () => {
       editorView?.destroy();
       editorView = undefined;
+      currentLanguage = undefined;
     };
   });
 
   $effect(() => {
     const { editorMode, code, mermaid } = validatedState.current;
+    if (!editorView) {
+      return;
+    }
+    const nextLanguage = editorMode === 'config' ? jsonLanguage : mermaidLanguage;
     const text = editorMode === 'code' ? code : mermaid;
-    if (currentText === text || !editorView) {
+    const changes =
+      currentText === text
+        ? undefined
+        : {
+            from: 0,
+            insert: text,
+            to: editorView.state.doc.length
+          };
+    const effects =
+      currentLanguage === nextLanguage ? undefined : languageCompartment.reconfigure(nextLanguage);
+    if (!changes && !effects) {
       return;
     }
     currentText = text;
+    currentLanguage = nextLanguage;
     editorView.dispatch({
-      changes: {
-        from: 0,
-        to: editorView.state.doc.length,
-        insert: text
-      }
+      ...(changes && { changes }),
+      ...(effects && { effects })
     });
   });
 </script>

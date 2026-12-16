@@ -3,6 +3,7 @@ import { flushSync } from 'svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearDefaultThemeConfig,
+  clearReduxThemeConfig,
   defaultState,
   inputState,
   markRenderSettled,
@@ -142,30 +143,23 @@ describe('managed theme', () => {
     await waitForTheme('default');
   });
 
-  it.each(['redux-color', 'redux-dark-color'])(
-    "replaces v12's %s default with mermaid's default",
+  it.each(['forest', 'redux-color', 'redux-dark-color'])(
+    'leaves a user-chosen %s theme alone',
     slow,
-    async (theme) => {
-      toggleDarkTheme(false);
+    async (chosenTheme) => {
       updateCode(flowchart);
-      updateConfig(`{\n  "theme": "${theme}"\n}`);
-      await waitForTheme('default');
+      updateConfig(`{\n  "theme": "${chosenTheme}"\n}`);
+      toggleDarkTheme(true);
+      await settled();
+      expect(themeOf()).toBe(chosenTheme);
+      updateCode(pie);
+      await settled();
+      expect(themeOf()).toBe(chosenTheme);
+      toggleDarkTheme(false);
+      await settled();
+      expect(themeOf()).toBe(chosenTheme);
     }
   );
-
-  it('leaves a user-chosen theme alone', slow, async () => {
-    updateCode(flowchart);
-    updateConfig('{\n  "theme": "forest"\n}');
-    toggleDarkTheme(true);
-    await settled();
-    expect(themeOf()).toBe('forest');
-    updateCode(pie);
-    await settled();
-    expect(themeOf()).toBe('forest');
-    toggleDarkTheme(false);
-    await settled();
-    expect(themeOf()).toBe('forest');
-  });
 
   it('keeps the other config keys', slow, async () => {
     toggleDarkTheme(false);
@@ -217,6 +211,44 @@ describe('clearDefaultThemeConfig migration', () => {
     updateConfig('{ "theme": ');
     expect(() => clearDefaultThemeConfig()).not.toThrow();
     expect(inputState.mermaid).toBe('{ "theme": ');
+  });
+});
+
+describe('clearReduxThemeConfig migration', () => {
+  beforeEach(async () => {
+    toggleDarkTheme(false);
+    updateCode('not a diagram');
+    await settled();
+  });
+
+  it.each(['redux-color', 'redux-dark-color'])(
+    'clears a stored config that only pins "%s"',
+    (theme) => {
+      updateConfig(`{\n  "theme": "${theme}"\n}`);
+      clearReduxThemeConfig();
+      expect(inputState.mermaid).toBe('{}');
+      expect(readStoredState().mermaid).toBe('{}');
+    }
+  );
+
+  it('keeps a config that sets additional options alongside redux-color', () => {
+    updateConfig('{\n  "fontSize": 14,\n  "theme": "redux-color"\n}');
+    clearReduxThemeConfig();
+    expect(JSON.parse(inputState.mermaid)).toEqual({ fontSize: 14, theme: 'redux-color' });
+  });
+});
+
+describe('per-diagram config validation', () => {
+  it('applies maxTextSize from the config during validation', slow, async () => {
+    toggleDarkTheme(false);
+    updateCode(flowchart);
+    updateConfig('{\n  "maxTextSize": 5,\n  "theme": "default"\n}');
+    await settled();
+    expect(validatedState.current.error?.message).toMatch(/maxTextSize/);
+
+    updateConfig('{\n  "maxTextSize": 1000,\n  "theme": "default"\n}');
+    await settled();
+    expect(validatedState.current.error).toBeUndefined();
   });
 });
 

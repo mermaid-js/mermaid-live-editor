@@ -20,7 +20,22 @@ mermaid.registerIconPacks([
 export const render = (config: MermaidConfig, code: string, id: string): Promise<RenderResult> =>
   mermaid.render(id, code, { config });
 
-export const parse = (code: string) => mermaid.parse(code);
+let lastLimitsKey = '{}';
+
+export const parse = (code: string, config?: MermaidConfig) => {
+  const limits = (config as { limits?: unknown } | undefined)?.limits;
+  const limitsConfig = {
+    ...(limits !== undefined && { limits }),
+    ...(config?.maxEdges !== undefined && { maxEdges: config.maxEdges }),
+    ...(config?.maxTextSize !== undefined && { maxTextSize: config.maxTextSize })
+  };
+  const key = JSON.stringify(limitsConfig);
+  if (key !== lastLimitsKey) {
+    lastLimitsKey = key;
+    mermaid.initialize(limitsConfig as MermaidConfig);
+  }
+  return mermaid.parse(code);
+};
 
 /** Warm mermaid's lazy-loaded chunk for this code's diagram type; result ignored. */
 export const prefetchDiagram = async (code: string): Promise<void> => {
@@ -37,12 +52,7 @@ export const darkVariantOf = (theme: string): string => {
   return theme.startsWith('redux') ? theme.replace('redux', 'redux-dark') : 'dark';
 };
 
-const managedThemes = new Set([
-  defaultTheme,
-  darkVariantOf(defaultTheme),
-  'redux-color',
-  'redux-dark-color'
-]);
+const managedThemes = new Set([defaultTheme, darkVariantOf(defaultTheme)]);
 
 /** Whether the editor may replace this theme (a missing theme counts as managed). */
 export const isManagedTheme = (theme: unknown): boolean =>
@@ -65,5 +75,22 @@ export const getSampleDiagrams = (): Record<string, SampleExample[]> => {
       (a, b) => Number(b.isDefault ?? false) - Number(a.isDefault ?? false)
     );
   }
+  // @mermaid-js/examples 13.0.0-beta.1 omits Swimlane; ??= yields once a newer catalog ships it.
+  samples.Swimlane ??= [
+    {
+      code: `swimlane-beta LR
+  subgraph Customer
+    Order[Place order]
+    Receive[Receive parcel]
+  end
+  subgraph Warehouse
+    Pack[Pack items]
+    Ship[Ship parcel]
+  end
+  Order --> Pack --> Ship --> Receive`,
+      isDefault: true,
+      title: 'Order fulfillment'
+    }
+  ];
   return samples;
 };

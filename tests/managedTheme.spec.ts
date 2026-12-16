@@ -3,10 +3,14 @@ import { expect, test } from './test';
 
 const storedTheme = (page: Page) =>
   page.evaluate(() => {
-    const { mermaid } = JSON.parse(localStorage.getItem('codeStore') ?? '{}') as {
-      mermaid?: string;
-    };
-    return (JSON.parse(mermaid ?? '{}') as { theme?: string }).theme;
+    try {
+      const { mermaid } = JSON.parse(localStorage.getItem('codeStore') ?? '{}') as {
+        mermaid?: string;
+      };
+      return (JSON.parse(mermaid ?? '{}') as { theme?: string }).theme;
+    } catch {
+      return undefined;
+    }
   });
 
 test.describe('Managed theme', () => {
@@ -28,5 +32,17 @@ test.describe('Managed theme', () => {
     await expect.poll(() => storedTheme(page)).toBe('dark');
     await editPage.toggleTheme();
     await expect.poll(() => storedTheme(page)).toBe('default');
+  });
+
+  test('preserves redux-color when explicitly chosen in Config', async ({ editPage, page }) => {
+    await expect.poll(() => storedTheme(page)).toBe('default');
+    await editPage.setEditorMode('Config');
+    const lines = page.locator('.monaco-editor .view-lines');
+    await expect(lines).toContainText('default');
+    await lines.getByText('"default"').dblclick();
+    await page.keyboard.type('redux-color');
+    await expect.poll(() => storedTheme(page)).toBe('redux-color');
+    await editPage.toggleTheme();
+    await expect.poll(() => storedTheme(page)).toBe('redux-color');
   });
 });

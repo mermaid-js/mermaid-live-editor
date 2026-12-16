@@ -39,7 +39,6 @@ let validatedCurrent = $state.raw<ValidatedState>(
   validatedStateOf(initialState, serializeState(initialState))
 );
 
-let lastDiagramType = '';
 let processingVersion = 0;
 let validatedVersion = $state(0);
 let settledRenderVersion = -1;
@@ -99,14 +98,25 @@ export const waitForRender = (): Promise<void> => {
   });
 };
 
+const parseConfig = (raw: string): { config?: MermaidConfig; error?: unknown } => {
+  try {
+    return { config: JSON.parse(raw) as MermaidConfig };
+  } catch (error) {
+    return { error };
+  }
+};
+
 const processState = async (state: State) => {
   const processed = validatedStateOf(state, '');
   // No changes should be done to fields part of `state`.
   try {
     processed.serialized = serializeState(state);
-    const { diagramType } = await parse(state.code);
+    const { config, error } = parseConfig(state.mermaid);
+    const { diagramType } = await parse(state.code, config);
     processed.diagramType = diagramType;
-    JSON.parse(state.mermaid);
+    if (error !== undefined) {
+      throw error;
+    }
   } catch (error) {
     processed.error = error as Error;
     console.error(error);
@@ -131,13 +141,6 @@ const validate = (): void => {
     lastParseMs = Date.now() - start;
     if (version !== processingVersion) {
       return;
-    }
-    if (processed.diagramType) {
-      if (lastDiagramType === 'zenuml' && processed.diagramType !== lastDiagramType) {
-        // Temp Hack to refresh page after displaying ZenUML.
-        setTimeout(() => window.location.reload(), 500);
-      }
-      lastDiagramType = processed.diagramType;
     }
     validatedCurrent = processed;
     validatedVersion = version;
@@ -316,12 +319,12 @@ export const updateConfig = (config: string, options?: UpdateOptions): void => {
 let siteDark = false;
 
 // The editor manages the diagram theme unless the user picked one of their
-// own. A missing theme, mermaid's default or v12's redux-color default, or any
-// of their dark variants (see isManagedTheme) is replaced by mermaid's default,
-// or its dark counterpart while the site is dark. Runs after every validation, since the diagram type may have changed,
-// and whenever the site mode changes. Converges after one update: the next
-// validation finds the theme already in place. Reads are untracked so an
-// effect calling toggleDarkTheme does not subscribe to the input state.
+// own. A missing theme, mermaid's default or its dark variant (see
+// isManagedTheme) is kept in step with the site mode. Runs after validation
+// once a diagram type is detected and whenever the site mode changes.
+// Converges after one update: the next validation finds the theme already in
+// place. Reads are untracked so an effect calling toggleDarkTheme does not
+// subscribe to the input state.
 const syncManagedTheme = (diagramType: string | undefined): void => {
   if (!diagramType) {
     return;
@@ -358,14 +361,18 @@ export const toggleDarkTheme = (dark: boolean): void => {
   syncManagedTheme(untrack(() => validatedCurrent.diagramType));
 };
 
-const isOnlyDefaultTheme = (config: string): boolean => {
+const legacyDefaultThemes = new Set(['default']);
+const legacyReduxThemes = new Set(['redux-color', 'redux-dark-color']);
+
+const isOnlyTheme = (config: string, themes: ReadonlySet<string>): boolean => {
   try {
     const parsed: unknown = JSON.parse(config);
     return (
       typeof parsed === 'object' &&
       parsed !== null &&
       Object.keys(parsed).length === 1 &&
-      (parsed as MermaidConfig).theme === 'default'
+      typeof (parsed as MermaidConfig).theme === 'string' &&
+      themes.has((parsed as MermaidConfig).theme as string)
     );
   } catch {
     return false;
@@ -378,7 +385,17 @@ const isOnlyDefaultTheme = (config: string): boolean => {
 // config is the user's and is left alone. Goes through updateConfig because
 // the input state was already read from localStorage when this runs.
 export const clearDefaultThemeConfig = (): void => {
-  if (isOnlyDefaultTheme(inputState.mermaid)) {
+  if (isOnlyTheme(inputState.mermaid, legacyDefaultThemes)) {
+    updateConfig(formatJSON({}));
+  }
+};
+
+// One-time migration for mermaid 13: in v12 the editor managed flowcharts and
+// nine other diagram types onto `redux-color` / `redux-dark-color`. Clearing a
+// stored config that only holds those values moves existing installs onto v13's
+// global default while still letting users explicitly choose `redux-color`.
+export const clearReduxThemeConfig = (): void => {
+  if (isOnlyTheme(inputState.mermaid, legacyReduxThemes)) {
     updateConfig(formatJSON({}));
   }
 };
