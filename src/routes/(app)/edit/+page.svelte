@@ -242,7 +242,6 @@
 <style>
   :global(.source-range) {
     background: color-mix(in srgb, var(--accent) 16%, transparent);
-    box-shadow: inset 0 -2px var(--accent);
   }
 
   :global(#container [data-source-highlight]) {
