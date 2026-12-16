@@ -5,7 +5,7 @@
   import { Separator } from '#lib/components/ui/separator/index.js';
   import type { PanZoomState } from '#lib/util/panZoom.js';
   import { Toggle } from '#lib/components/ui/toggle/index.js';
-  import LinkIcon from '~icons/material-symbols/link-rounded';
+  import HighlightCursorIcon from '~icons/material-symbols/highlight-mouse-cursor-rounded';
   import ExpandIcon from '~icons/material-symbols/open-in-full-rounded';
   import ArrowsToCircleIcon from '~icons/material-symbols/screenshot-frame-2';
   import MagnifyingGlassPlusIcon from '~icons/material-symbols/zoom-in';
@@ -36,7 +36,7 @@
       data-testid={TID.sourceLink}
       aria-label="Link diagram to source"
       title="Link diagram to source · Hover to highlight, click to jump">
-      <LinkIcon />
+      <HighlightCursorIcon />
     </Toggle>
     <Separator orientation="vertical" />
   {/if}
