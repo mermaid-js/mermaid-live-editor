@@ -4,7 +4,7 @@ import { labelRange, sourceIndex, type SourceTarget } from './sourceIndex';
 
 const service = createLanguageService();
 beforeAll(async () =>
-  service.preload({ types: ['flowchart', 'sequence', 'class', 'state', 'er'] })
+  service.preload({ types: ['flowchart', 'sequence', 'class', 'state', 'er', 'mindmap'] })
 );
 
 const flow = 'flowchart TD\n  A --> B\n  B[Start] --> C\n  B --> D';
@@ -102,6 +102,12 @@ describe('label ranges', () => {
     const sequence = 'sequenceDiagram\n  Alice->>Bob: Hello Bob\n  Note right of Bob: Thinking';
     expect(label('sequence', sequence, 'm:Alice>Bob')).toBe('Hello Bob');
     expect(label('sequence', sequence, 'note:1')).toBe('Thinking');
+  });
+  it('selects the text inside a mindmap shape, and nothing for a bare node', () => {
+    const mindmap = 'mindmap\n  root((Holidays))\n    A[Plan trip]\n      Book flights';
+    expect(label('mindmap', mindmap, 'n:root')).toBe('Holidays');
+    expect(label('mindmap', mindmap, 'n:A')).toBe('Plan trip');
+    expect(label('mindmap', mindmap, 'n:Book flights')).toBeUndefined();
   });
   it('finds nothing where labels are not string tokens', () => {
     expect(
