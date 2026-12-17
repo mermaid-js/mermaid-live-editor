@@ -197,6 +197,15 @@
               }))
             );
           },
+          select: ({ start, end }) => {
+            const selection = monaco.Selection.fromPositions(
+              mermaidModel.getPositionAt(start),
+              mermaidModel.getPositionAt(end)
+            );
+            codeEditor.setSelection(selection);
+            codeEditor.revealRangeInCenterIfOutsideViewport(selection);
+            codeEditor.focus();
+          },
           reveal: (offset) => {
             const position = mermaidModel.getPositionAt(offset);
             codeEditor.setPosition(position);
