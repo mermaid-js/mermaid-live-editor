@@ -7,14 +7,23 @@
   let {
     value,
     label = 'Copy',
+    inputLabel = label,
     type = 'url',
     testID
-  }: { value: string; label?: string; type?: InputType; testID?: string } = $props();
+  }: {
+    value: string;
+    label?: string;
+    inputLabel?: string;
+    type?: InputType;
+    testID?: string;
+  } = $props();
 </script>
 
 <div class="flex w-full items-center gap-2">
   <Input
     {type}
+    aria-label={inputLabel}
+    readonly
     {value}
     data-testid={testID}
     onclick={(event) => {

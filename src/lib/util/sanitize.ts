@@ -100,12 +100,20 @@ const describePaths = (config: MermaidConfig, paths: string[][]): string =>
  * unless the user trusts the source.
  *
  * @param config - The Mermaid configuration to sanitize; empty means the default.
+ * Links made by older editors and third-party tools hold it as an object
+ * instead of a JSON string, so both are accepted.
  * @param confirm - Asks the user; returns true to strip the unsafe settings.
  * @returns The sanitized Mermaid configuration as a JSON string.
  * @throws If `config` is not valid JSON.
  */
-export const sanitizeConfig = (config: string | undefined, confirm: Confirm): string => {
-  const mermaidConfig = JSON.parse(config || defaultState.mermaid) as MermaidConfig;
+export const sanitizeConfig = (
+  config: string | MermaidConfig | undefined,
+  confirm: Confirm
+): string => {
+  const mermaidConfig =
+    typeof config === 'object' && config !== null
+      ? config
+      : (JSON.parse(config || defaultState.mermaid) as MermaidConfig);
   const unsafePaths = findUnsafeConfigPaths(mermaidConfig);
   if (
     unsafePaths.length > 0 &&

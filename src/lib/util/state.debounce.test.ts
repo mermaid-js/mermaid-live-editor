@@ -2,6 +2,7 @@ import type { State } from '#lib/types.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { parse } from './mermaid';
 import {
+  initURLSubscription,
   inputState,
   markRenderEnded,
   markRenderStarted,
@@ -226,5 +227,21 @@ describe('keystroke updates while a render is actively in flight', () => {
 
     expect(parseMock).toHaveBeenCalledTimes(1);
     expect(parseMock).toHaveBeenCalledWith('graph TD\n  PausedDuringRender', {});
+  });
+});
+
+describe('URL initialization', () => {
+  it('preserves the incoming hash until the loaded diagram finishes validating', async () => {
+    window.history.replaceState(null, '', '#incoming');
+    slowParseOnce(500);
+    updateCode('graph TD\n  Incoming');
+    initURLSubscription();
+
+    await vi.advanceTimersByTimeAsync(300);
+    expect(window.location.hash).toBe('#incoming');
+
+    await vi.advanceTimersByTimeAsync(500);
+    expect(validatedState.current.code).toBe('graph TD\n  Incoming');
+    expect(window.location.hash).toBe(`#${validatedState.current.serialized}`);
   });
 });
