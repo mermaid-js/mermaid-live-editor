@@ -418,7 +418,11 @@ export const initURLSubscription = (): void => {
   updateHash = debounce((serialized: string) => {
     history.replaceState(undefined, '', `#${serialized}`);
   }, 250);
-  updateHash(validatedCurrent.serialized);
+  // While the incoming diagram is parsing, validatedCurrent still holds the
+  // previous diagram. validate() will publish the new hash when it finishes.
+  if (validatedVersion === processingVersion) {
+    updateHash(validatedCurrent.serialized);
+  }
 };
 
 export const verifyState = (): void => {
