@@ -70,6 +70,17 @@ describe('ingestHash', () => {
     expect(JSON.parse(state?.mermaid ?? '')).toEqual({ someOtherSetting: 'kept' });
   });
 
+  it('accepts a config stored as an object, as older links have it', () => {
+    const fake = adapters();
+    const state = ingestHash(
+      hashOf({ code: flowchart, mermaid: unsafeConfig as unknown as string }),
+      fake
+    );
+    expect(state?.code).toBe(flowchart);
+    expect(fake.confirm).toHaveBeenCalledOnce();
+    expect(state?.mermaid).toBe(JSON.stringify({ someOtherSetting: 'kept' }, undefined, 2));
+  });
+
   it('keeps unsafe config when the user trusts the source', () => {
     const state = ingestHash(
       hashOf({ mermaid: JSON.stringify(unsafeConfig) }),
