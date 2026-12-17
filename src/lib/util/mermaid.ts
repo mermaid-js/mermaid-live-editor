@@ -75,7 +75,7 @@ export const getSampleDiagrams = (): Record<string, SampleExample[]> => {
       (a, b) => Number(b.isDefault ?? false) - Number(a.isDefault ?? false)
     );
   }
-  // @mermaid-js/examples 13.0.0-beta.1 omits Swimlane; ??= yields once a newer catalog ships it.
+  // @mermaid-js/examples 13.0.0 omits Swimlane; ??= yields once a newer catalog ships it.
   samples.Swimlane ??= [
     {
       code: `swimlane-beta LR
