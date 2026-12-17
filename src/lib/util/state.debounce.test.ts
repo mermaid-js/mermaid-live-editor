@@ -53,7 +53,7 @@ describe('keystroke updates while the last validate-and-render cycle was fast', 
     updateCode('graph TD\n  A --> B', { debounce: true });
 
     expect(parseMock).toHaveBeenCalledTimes(1);
-    expect(parseMock).toHaveBeenCalledWith('graph TD\n  A --> B');
+    expect(parseMock).toHaveBeenCalledWith('graph TD\n  A --> B', {});
   });
 
   it('treat exactly 100ms as still fast', () => {
@@ -95,7 +95,7 @@ describe('keystroke updates once the last validate-and-render cycle was slow', (
     await vi.advanceTimersByTimeAsync(600);
 
     expect(parseMock).toHaveBeenCalledTimes(1);
-    expect(parseMock).toHaveBeenCalledWith('graph TD\n  A --> B');
+    expect(parseMock).toHaveBeenCalledWith('graph TD\n  A --> B', {});
     expect(validatedState.current.code).toBe('graph TD\n  A --> B');
   });
 
@@ -112,7 +112,7 @@ describe('keystroke updates once the last validate-and-render cycle was slow', (
     await vi.advanceTimersByTimeAsync(1);
 
     expect(parseMock).toHaveBeenCalledTimes(1);
-    expect(parseMock).toHaveBeenCalledWith('graph TD\n  A --> B');
+    expect(parseMock).toHaveBeenCalledWith('graph TD\n  A --> B', {});
   });
 
   it('scales debounce up to 1500ms for huge diagrams so typing stays responsive', async () => {
@@ -124,7 +124,7 @@ describe('keystroke updates once the last validate-and-render cycle was slow', (
 
     await vi.advanceTimersByTimeAsync(1);
     expect(parseMock).toHaveBeenCalledTimes(1);
-    expect(parseMock).toHaveBeenCalledWith('graph TD\n  Huge');
+    expect(parseMock).toHaveBeenCalledWith('graph TD\n  Huge', {});
   });
 
   it('are dropped when an immediate update validates first', async () => {
@@ -132,7 +132,7 @@ describe('keystroke updates once the last validate-and-render cycle was slow', (
     updateCodeStore({ rough: true });
 
     expect(parseMock).toHaveBeenCalledTimes(1);
-    expect(parseMock).toHaveBeenCalledWith('graph TD\n  Typed');
+    expect(parseMock).toHaveBeenCalledWith('graph TD\n  Typed', {});
 
     await vi.advanceTimersByTimeAsync(600);
 
@@ -163,7 +163,7 @@ describe('keystroke updates once the last validate-and-render cycle was slow', (
     updateCode('graph TD\n  Fast', { debounce: true });
 
     expect(parseMock).toHaveBeenCalledTimes(2);
-    expect(parseMock).toHaveBeenLastCalledWith('graph TD\n  Fast');
+    expect(parseMock).toHaveBeenLastCalledWith('graph TD\n  Fast', {});
   });
 
   it('drop a validation that finishes after the code changed again', async () => {
@@ -209,7 +209,7 @@ describe('keystroke updates while a render is actively in flight', () => {
 
     await vi.advanceTimersByTimeAsync(1);
     expect(parseMock).toHaveBeenCalledTimes(1);
-    expect(parseMock).toHaveBeenCalledWith('graph TD\n  WhileRendering');
+    expect(parseMock).toHaveBeenCalledWith('graph TD\n  WhileRendering', {});
   });
 
   it('validates immediately after a very long render finishes if user already paused long enough', async () => {
@@ -225,6 +225,6 @@ describe('keystroke updates while a render is actively in flight', () => {
     markRenderEnded();
 
     expect(parseMock).toHaveBeenCalledTimes(1);
-    expect(parseMock).toHaveBeenCalledWith('graph TD\n  PausedDuringRender');
+    expect(parseMock).toHaveBeenCalledWith('graph TD\n  PausedDuringRender', {});
   });
 });

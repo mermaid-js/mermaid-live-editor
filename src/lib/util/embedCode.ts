@@ -34,7 +34,7 @@ export interface EmbedUrlOptions {
   grid?: boolean;
   /** Origin (plus base path) that hosts the widget, e.g. https://mermaid.live. Required. */
   host: string;
-  /** Mermaid look: classic | handDrawn | neo. */
+  /** Mermaid look: classic | handDrawn. */
   look?: string;
   /** Widget chrome appearance: light | dark (independent of the diagram theme). */
   mode?: EmbedMode;
@@ -99,12 +99,15 @@ export const buildEmbedUrls = (options: EmbedUrlOptions): EmbedUrls => {
 
   // Full state for the pako hash (code + config) — used by the raw iframe and
   // keeps the editor "Edit" link faithful.
-  const config: MermaidConfig = { ...options.config };
+  const config: MermaidConfig & { handDrawn?: boolean; look?: unknown } = { ...options.config };
+  delete config.look;
   if (options.theme) {
     config.theme = options.theme as MermaidConfig['theme'];
   }
-  if (options.look) {
-    config.look = options.look as MermaidConfig['look'];
+  if (options.look === 'handDrawn') {
+    config.handDrawn = true;
+  } else if (options.look) {
+    delete config.handDrawn;
   }
   const state = {
     ...defaultState,

@@ -50,6 +50,8 @@ describe('describeDiagram', () => {
   });
 
   it.each([
+    ['c4', '/syntax/c4.html'],
+    ['c4beta', '/syntax/c4.html'],
     ['railroadEbnf', '/syntax/railroad.html#ebnf-railroad-ebnf-beta'],
     ['swimlane', '/syntax/swimlanes.html'],
     ['treeView', '/syntax/treeView.html']

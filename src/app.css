@@ -24,6 +24,7 @@
     --popover-foreground: hsl(222.2 84% 4.9%);
     --primary: hsl(240 10% 91%);
     --primary-foreground: hsl(255 20% 15%);
+    --toggle-on: hsl(240 8% 84%);
     --secondary: hsl(210 40% 96.1%);
     --secondary-foreground: hsl(222.2 47.4% 11.2%);
     --muted: hsl(228 24% 96%);
@@ -47,6 +48,7 @@
     --popover-foreground: hsl(210 40% 98%);
     --primary: hsl(210 40% 30%);
     --primary-foreground: hsl(222.2 47.4% 90%);
+    --toggle-on: hsl(210 40% 38%);
     --secondary: hsl(217.2 32.6% 17.5%);
     --secondary-foreground: hsl(210 40% 98%);
     --muted: hsl(217.2 32.6% 17.5%);
@@ -83,6 +85,7 @@
   --color-input: var(--input);
   --color-primary: var(--primary);
   --color-primary-foreground: var(--primary-foreground);
+  --color-toggle-on: var(--toggle-on);
   --color-secondary: var(--secondary);
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
@@ -113,4 +116,19 @@ body {
 .grid-bg-dark {
   background-size: 30px 30px;
   background-image: radial-gradient(circle, #46464646 2px, #0000 2px);
+}
+
+/* Source navigation on /edit: the code range and diagram elements linked to each other. */
+.source-range {
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
+}
+
+#container [data-source-highlight] {
+  filter: drop-shadow(0 0 3px color-mix(in srgb, var(--accent) 55%, transparent));
+  cursor: pointer;
+}
+
+#container [data-source-highlight] > :is(rect, polygon, ellipse, path, line) {
+  stroke: var(--accent);
+  stroke-width: 2.5px;
 }

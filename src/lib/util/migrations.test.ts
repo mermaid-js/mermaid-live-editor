@@ -1,8 +1,10 @@
 import type { HistoryEntry, State } from '#lib/types.js';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 describe('migrations', () => {
   beforeEach(() => {
+    vi.resetModules();
+    window.localStorage.clear();
     window.localStorage.setItem(
       'manualHistoryStore',
       '[{"state":{"code":"graph TD\\n    A[Halloween] -->|Get money| B(Go shopping)","mermaid":"{\\n  \\"theme\\": \\"dark\\"\\n}","autoSync":true,"updateDiagram":false},"time":0,"type":"manual","name":"hollow-art"},{"state":{"code":"graph TD\\n    A[Christmas] -->|Get money| B(Go shopping)","mermaid":"{\\n  \\"theme\\": \\"dark\\"\\n}","autoSync":true,"updateDiagram":true},"time":0,"type":"manual","name":"helpful-ocean"}]'
@@ -49,5 +51,24 @@ describe('migrations', () => {
     const codeStore = JSON.parse(window.localStorage.getItem('codeStore') ?? '{}') as State;
     expect(codeStore.mermaid).toBe('{}');
     expect(codeStore.code).toContain('Christmas');
+  });
+
+  it('should migrate a v12 redux-color config when upgrading from migration v1', async () => {
+    // Allow any background validation from the previous test to settle before resetting storage.
+    await new Promise((resolve) => setTimeout(resolve, 50));
+    vi.resetModules();
+    window.localStorage.clear();
+    window.localStorage.setItem('migrations', JSON.stringify({ version: 1 }));
+    window.localStorage.setItem(
+      'codeStore',
+      '{"code":"not a diagram","mermaid":"{\\n  \\"theme\\": \\"redux-color\\"\\n}"}'
+    );
+    await import('./state.svelte');
+    const { applyMigrations } = await import('./migrations.svelte');
+
+    applyMigrations();
+
+    const migratedRedux = JSON.parse(window.localStorage.getItem('codeStore') ?? '{}') as State;
+    expect(migratedRedux.mermaid).toBe('{}');
   });
 });

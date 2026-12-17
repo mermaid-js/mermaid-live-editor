@@ -31,6 +31,7 @@
     type LivePreviewPublisher
   } from '#lib/util/livePreview.js';
   import { shouldShowEditorChooser } from '#lib/util/migration/domainMigration.js';
+  import { SourceLink, setSourceLink } from '#lib/util/sourceLink.svelte.js';
   import { PanZoomState, type NormalizedViewport } from '#lib/util/panZoom.js';
   import { env } from '#lib/util/env.js';
   import { validatedState, updateCodeStore, urls } from '#lib/util/state.svelte.js';
@@ -87,6 +88,14 @@
   let width = $state(0);
   let isMobile = $derived(width < 640);
   let isViewMode = $state(true);
+  const sourceLink = setSourceLink(
+    new SourceLink(
+      () => {
+        isViewMode = false;
+      },
+      () => isMobile
+    )
+  );
   let showEditorChooser = $state(false);
 
   onMount(async () => {
@@ -187,11 +196,20 @@
         <Resizable.Handle class="mr-1 hidden opacity-0 sm:block" />
         <Resizable.Pane minSize={15} class="relative flex h-full flex-1 flex-col overflow-hidden">
           <DiagramContextMenu {panZoomState}>
-            <View {panZoomState} shouldShowGrid={validatedState.current.grid} />
+            <View
+              onDiagram={(code, svg) => {
+                sourceLink.diagram = svg ? { code, svg } : undefined;
+              }}
+              {panZoomState}
+              shouldShowGrid={validatedState.current.grid} />
           </DiagramContextMenu>
           <div class="absolute top-0 left-5 hidden md:block"><EnhancedEditsButton /></div>
           <div class="absolute top-0 right-0">
-            <PanZoomToolbar {panZoomState} {livePreviewHref} />
+            <PanZoomToolbar
+              bind:sourceLink={sourceLink.enabled.value}
+              {isMobile}
+              {panZoomState}
+              {livePreviewHref} />
           </div>
           <div class="absolute right-0 bottom-0">
             {#if v13.variant === 'peek'}

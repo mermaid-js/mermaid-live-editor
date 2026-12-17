@@ -63,10 +63,19 @@ export class EditorPage {
     return await downloadPNGPromise;
   }
 
-  async downloadSVG(expectedSize: number) {
-    const downloadSVGPromise = verifyFileSizeGreaterThan(this.page, 'diagram', 'svg', expectedSize);
-    await this.page.getByTestId(TID.downloadSVG).click();
-    return await downloadSVGPromise;
+  async downloadSVG(button = this.page.getByTestId(TID.downloadSVG)) {
+    const pending = this.page.waitForEvent('download');
+    await button.click();
+    const download = await pending;
+    expect(download.suggestedFilename()).toMatch(/\.svg$/);
+    const svg = readFileSync(await download.path(), 'utf8');
+    return await this.page.evaluate((source) => {
+      const doc = new DOMParser().parseFromString(source, 'image/svg+xml');
+      if (doc.documentElement.localName !== 'svg' || doc.querySelector('parsererror')) {
+        throw new Error('Invalid SVG download');
+      }
+      return doc.documentElement.textContent;
+    }, svg);
   }
 
   /** Downloads the diagram code as a .mmd file and returns its name and contents. */

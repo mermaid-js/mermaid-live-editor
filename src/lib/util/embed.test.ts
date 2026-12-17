@@ -30,6 +30,8 @@ describe('resolveEmbedSettings', () => {
     expect(settings?.grid).toBe(true);
     expect(settings?.rough).toBe(false);
     expect(settings?.config.securityLevel).toBe('strict');
+    expect(settings?.config.look).toBeUndefined();
+    expect((settings?.config as { handDrawn?: boolean } | undefined)?.handDrawn).toBeUndefined();
   });
 
   it('should load code and config from the hash state', () => {
@@ -71,7 +73,8 @@ describe('resolveEmbedSettings', () => {
     expect(settings?.pan).toEqual({ x: 1, y: 2 });
     expect(settings?.zoom).toBe(2);
     expect(settings?.config.theme).toBe('forest');
-    expect(settings?.config.look).toBe('handDrawn');
+    expect(settings?.config.look).toBeUndefined();
+    expect((settings?.config as { handDrawn?: boolean } | undefined)?.handDrawn).toBe(true);
   });
 
   it('should merge ?config= over the hash config', () => {
@@ -146,8 +149,30 @@ describe('resolveEmbedSettings', () => {
       })
     );
     expect(settings?.config.securityLevel).toBe('strict');
+    expect(settings?.config.look).toBeUndefined();
+    expect((settings?.config as { handDrawn?: boolean } | undefined)?.handDrawn).toBeUndefined();
     expect(settings?.config.themeVariables).toEqual({});
     expect(settings?.config.theme).toBe('dark');
+  });
+
+  it('should translate legacy look: handDrawn in hash config to handDrawn: true and allow ?look=classic to override it', () => {
+    const legacy = resolveEmbedSettings(
+      embedUrl({ mermaid: JSON.stringify({ look: 'handDrawn', theme: 'default' }) })
+    );
+    expect(legacy.settings?.look).toBe('handDrawn');
+    expect(legacy.settings?.config.look).toBeUndefined();
+    expect((legacy.settings?.config as { handDrawn?: boolean } | undefined)?.handDrawn).toBe(true);
+
+    const overridden = resolveEmbedSettings(
+      embedUrl(
+        { mermaid: JSON.stringify({ handDrawn: true, theme: 'default' }) },
+        { look: 'classic' }
+      )
+    );
+    expect(overridden.settings?.look).toBe('classic');
+    expect(
+      (overridden.settings?.config as { handDrawn?: boolean } | undefined)?.handDrawn
+    ).toBeUndefined();
   });
 });
 
