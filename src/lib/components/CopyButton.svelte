@@ -1,5 +1,5 @@
 <script lang="ts">
-  import { Button } from '#lib/components/ui/button/index.js';
+  import { Button, type ButtonVariant } from '#lib/components/ui/button/index.js';
   import { notify } from '#lib/util/notify.js';
   import { scale } from 'svelte/transition';
   import CheckIcon from '~icons/material-symbols/check-rounded';
@@ -7,13 +7,19 @@
 
   let {
     onclick,
-    label = 'Copy'
-  }: { onclick: (event?: Event) => Promise<unknown>; label?: string } = $props();
+    label = 'Copy',
+    variant
+  }: {
+    onclick: (event?: Event) => Promise<unknown>;
+    label?: string;
+    variant?: ButtonVariant;
+  } = $props();
 
   let showCheckIcon = $state(false);
 </script>
 
 <Button
+  {variant}
   onclick={async (event) => {
     try {
       showCheckIcon = true;
