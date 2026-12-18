@@ -1,4 +1,5 @@
-import { describe, expect, it } from 'vitest';
+import mermaid from '@mermaid-js/mermaid-max';
+import { describe, expect, it, vi } from 'vitest';
 import {
   darkVariantOf,
   defaultTheme,
@@ -74,7 +75,16 @@ describe('getSampleDiagrams', () => {
   });
 });
 
+const twoEdgeFlowchart = 'flowchart TD\n  A --> B --> C';
+
 describe('parse', () => {
+  it('applies changes to maxEdges', async () => {
+    await expect(parse(twoEdgeFlowchart, { maxEdges: 1 })).rejects.toThrow(/edge limit exceeded/i);
+    await expect(parse(twoEdgeFlowchart, { maxEdges: 10 })).resolves.toMatchObject({
+      diagramType: 'flowchart-v2'
+    });
+  });
+
   it('honors per-diagram config limits such as maxTextSize', async () => {
     const code = 'flowchart TD\n  A --> B';
     await expect(parse(code, { maxTextSize: 5 })).rejects.toThrow(/maxTextSize/);
@@ -85,6 +95,48 @@ describe('parse', () => {
 });
 
 describe('render', () => {
+  it('applies both increases and decreases to maxEdges', async () => {
+    await expect(render({ maxEdges: 1 }, twoEdgeFlowchart, 'low')).rejects.toThrow(
+      /edge limit exceeded/i
+    );
+    await expect(render({ maxEdges: 10 }, twoEdgeFlowchart, 'high')).resolves.toMatchObject({
+      svg: expect.stringContaining('<svg')
+    });
+    await expect(render({ maxEdges: 1 }, twoEdgeFlowchart, 'low-again')).rejects.toThrow(
+      /edge limit exceeded/i
+    );
+  });
+
+  it('restores the default when maxEdges is removed', async () => {
+    await expect(render({ maxEdges: 1 }, twoEdgeFlowchart, 'limited')).rejects.toThrow(
+      /edge limit exceeded/i
+    );
+    await expect(render({}, twoEdgeFlowchart, 'restored')).resolves.toMatchObject({
+      svg: expect.stringContaining('<svg')
+    });
+  });
+
+  it('keeps theme and securityLevel in the render config', async () => {
+    const initialize = vi.spyOn(mermaid, 'initialize');
+    try {
+      const { svg } = await render(
+        {
+          maxEdges: 3,
+          securityLevel: 'strict',
+          theme: 'base',
+          themeVariables: { primaryColor: '#123abc' }
+        },
+        twoEdgeFlowchart,
+        'themed'
+      );
+      expect(initialize).toHaveBeenCalledExactlyOnceWith({ maxEdges: 3 });
+      expect(svg).toContain('<svg');
+      expect(svg).toContain('#123abc');
+    } finally {
+      initialize.mockRestore();
+    }
+  });
+
   it.each(['elk', 'tidy-tree'])('loads %s and embeds label icons', async (layout) => {
     const { svg, warnings } = await render(
       { layout },
