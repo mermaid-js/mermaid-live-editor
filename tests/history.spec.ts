@@ -67,6 +67,36 @@ test.describe('History', () => {
     await expect(page.locator('#view')).toContainText('NewYear');
   });
 
+  test('restores a downloaded backup after deleting the saved diagram', async ({
+    page
+  }, testInfo) => {
+    await openHistory(page);
+    const view = page.locator('#view');
+    const entries = page.locator('#historyList li');
+    await expect(view).toContainText('Christmas');
+    await page.locator('#saveHistory').click();
+    await expect(entries).toHaveCount(1);
+
+    const pendingDownload = page.waitForEvent('download');
+    await page.locator('#downloadHistory').click();
+    const download = await pendingDownload;
+    const backup = testInfo.outputPath('history.json');
+    await download.saveAs(backup);
+
+    await page.getByRole('button', { name: 'Delete this version' }).click();
+    await expect(entries).toHaveCount(0);
+    await page.getByRole('button', { name: 'Sequence', exact: true }).click();
+    await expect(view).not.toContainText('Christmas');
+
+    const pendingChooser = page.waitForEvent('filechooser');
+    await page.locator('#uploadHistory').click();
+    await (await pendingChooser).setFiles(backup);
+    await expect(page.getByText('1 restored, 0 duplicate, 0 invalid.')).toBeVisible();
+    await expect(entries).toHaveCount(1);
+    await page.getByRole('button', { name: 'Restore this version' }).click();
+    await expect(view).toContainText('Christmas');
+  });
+
   test('uploads a history file, stripping unsafe config after one confirmation', async ({
     page
   }) => {
