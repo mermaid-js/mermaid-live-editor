@@ -10,7 +10,7 @@
   import { notify } from '#lib/util/notify.js';
   import type { PanZoomState } from '#lib/util/panZoom.js';
   import { getSourceLink } from '#lib/util/sourceLink.svelte.js';
-  import { urls, validatedState } from '#lib/util/state.svelte.js';
+  import { getShareUrl, urls, validatedState } from '#lib/util/state.svelte.js';
   import { logEvent } from '#lib/util/stats.js';
   import { copyToClipboard } from '#lib/util/util.js';
   import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
@@ -111,7 +111,7 @@
           testId: TID.contextMenuCopyImage
         },
         {
-          action: () => copyToClipboard(window.location.href),
+          action: () => copyToClipboard(getShareUrl()),
           event: 'copyLink',
           icon: LinkIcon,
           label: 'Share Link',

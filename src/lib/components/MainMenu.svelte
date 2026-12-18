@@ -5,7 +5,7 @@
   import { TID } from '#lib/constants.js';
   import { pickDiagramFile } from '#lib/util/diagramFile.js';
   import { env } from '#lib/util/env.js';
-  import { urls } from '#lib/util/state.svelte.js';
+  import { getShareUrl, urls } from '#lib/util/state.svelte.js';
   import { logMermaidChartClick } from '#lib/util/stats.js';
   import { cn } from '#lib/utils.js';
   import { mode, setMode } from 'mode-watcher';
@@ -39,7 +39,7 @@
 
   const menuItems: MenuItem[] = $derived([
     { label: 'New', icon: AddIcon, href: urls.current.new, renderer: menuItem },
-    { label: 'Duplicate', icon: DuplicateIcon, href: window.location.href, renderer: menuItem },
+    { label: 'Duplicate', icon: DuplicateIcon, href: getShareUrl(), renderer: menuItem },
     {
       icon: FileOpenIcon,
       isSectionEnd: true,

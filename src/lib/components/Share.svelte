@@ -10,7 +10,7 @@
   import { EMBED_IFRAME_SANDBOX, buildEmbedSnippets, buildEmbedUrls } from '#lib/util/embedCode.js';
   import { env } from '#lib/util/env.js';
   import { silentlySanitizeConfig } from '#lib/util/sanitize.js';
-  import { urls, validatedState } from '#lib/util/state.svelte.js';
+  import { setUrlSync, urlSync, urls, validatedState } from '#lib/util/state.svelte.js';
   import { logMermaidChartClick } from '#lib/util/stats.js';
   import { copyToClipboard } from '#lib/util/util.js';
   import { asset, resolve } from '$app/paths';
@@ -125,6 +125,18 @@
           This link captures the current version of your diagram.
         </Dialog.Description>
         <CopyInput value={snapshotUrl} label="Copy link" inputLabel="Snapshot link" />
+        <label class="flex items-center gap-2 text-sm">
+          <Switch
+            data-testid={TID.urlSyncToggle}
+            checked={urlSync.enabled}
+            onCheckedChange={(checked) => setUrlSync(checked)} />
+          Keep the address bar in sync with the diagram
+        </label>
+        <Dialog.Description>
+          The snapshot link contains the whole diagram. When syncing is off, the address bar stays
+          the same while you edit and the diagram stays out of your browser history; it is still
+          saved in this browser.
+        </Dialog.Description>
       </div>
 
       {#if canShareLive}

@@ -6,7 +6,7 @@ import type { MermaidConfig } from 'mermaid';
 import { untrack } from 'svelte';
 import { env, MCBaseURL } from './env';
 import { darkVariantOf, defaultTheme, isManagedTheme, parse } from './mermaid';
-import { readJSON, writeJSON } from './persist.svelte';
+import { persisted, readJSON, writeJSON } from './persist.svelte';
 import { formatJSON, pakoSerde, serializeState } from './serde';
 
 export { defaultState };
@@ -252,7 +252,7 @@ const urlsCurrent = $derived.by(() => {
   const png = rendererUrl ? `${rendererUrl}/img/${serialized}?type=png` : '';
   return {
     kroki: krokiRendererUrl ? `${krokiRendererUrl}/mermaid/svg/${pakoSerde.serialize(code)}` : '',
-    mdCode: png ? `[![](${png})](${window.location.href})` : '',
+    mdCode: png ? `[![](${png})](${getShareUrl()})` : '',
     mermaidChart: ({
       medium,
       campaign
@@ -414,14 +414,61 @@ export const replaceInputState = (next: State): void => {
   });
 };
 
+/**
+ * Whether the address bar follows the diagram as it is edited. On by default.
+ * When off, the address bar keeps no `#pako:` state, so the diagram stays out
+ * of the URL and the browser history; it is still saved to localStorage, and
+ * share links are built on demand from the diagram (getShareUrl).
+ */
+const urlSyncSetting = persisted('urlSync', true);
+
+export const urlSync = {
+  get enabled(): boolean {
+    return urlSyncSetting.value;
+  }
+};
+
+const clearHash = (): void => {
+  if (window.location.hash) {
+    history.replaceState(undefined, '', `${window.location.pathname}${window.location.search}`);
+  }
+};
+
+/**
+ * A link to the current diagram on the current page. It is built from the
+ * validated state rather than read from the address bar, so it is complete
+ * while URL syncing is off; while it is on, it matches the address bar.
+ */
+export const getShareUrl = (): string => {
+  const { origin, pathname, search } = window.location;
+  return `${origin}${pathname}${search}#${validatedCurrent.serialized}`;
+};
+
 export const initURLSubscription = (): void => {
   updateHash = debounce((serialized: string) => {
-    history.replaceState(undefined, '', `#${serialized}`);
+    // A call queued before syncing was turned off must not write the hash.
+    if (urlSyncSetting.value) {
+      history.replaceState(undefined, '', `#${serialized}`);
+    }
   }, 250);
+  if (!urlSyncSetting.value) {
+    clearHash();
+    return;
+  }
   // While the incoming diagram is parsing, validatedCurrent still holds the
   // previous diagram. validate() will publish the new hash when it finishes.
   if (validatedVersion === processingVersion) {
     updateHash(validatedCurrent.serialized);
+  }
+};
+
+export const setUrlSync = (enabled: boolean): void => {
+  urlSyncSetting.value = enabled;
+  if (!enabled) {
+    clearHash();
+  } else if (validatedVersion === processingVersion) {
+    // Otherwise validate() publishes the hash when the pending diagram is parsed.
+    updateHash?.(validatedCurrent.serialized);
   }
 };
 
