@@ -17,6 +17,6 @@ export const v13 = {
   trackClick: (): void => {
     logEvent('bannerClick', { promotion: `v13-diet-${v13.variant}` });
   },
-  url: 'https://mermaid.js.org/intro/v13-alpha',
+  url: 'https://mermaid.js.org/v13/',
   variant: assigned.value as V13Variant
 };

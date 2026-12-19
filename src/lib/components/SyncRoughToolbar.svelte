@@ -14,12 +14,14 @@
 <FloatingToolbar>
   <Toggle
     bind:pressed={() => inputState.rough, (rough) => updateCodeStore({ rough })}
+    variant="toolbar"
     size="sm"
     title="Hand-Drawn">
     <RoughIcon />
   </Toggle>
   <Toggle
     bind:pressed={() => inputState.grid ?? defaultState.grid, (grid) => updateCodeStore({ grid })}
+    variant="toolbar"
     size="sm"
     title="Background Grid">
     <BackgroundIcon />

@@ -1,9 +1,7 @@
 import { test } from './test';
 
 test.describe('Auto sync tests', () => {
-  test('should automatically defer rendering when complex diagrams are edited', async ({
-    editPage
-  }) => {
+  test('renders the latest edit after a burst of complex diagram changes', async ({ editPage }) => {
     test.slow(); // Complex diagram rendering can be slow under parallel load
     // Wait for the default diagram to fully render before typing
     await editPage.checkTextInView('Christmas');
@@ -18,7 +16,7 @@ A & B & C & D & E --> F & G & H & I & J & K
 A & B & C & D & E --> F & G & H & I & J & K
 A & B & C & D & E --> F & G & H & I & J & K & LongTest`
     );
-    await editPage.checkTextNotInView('LongTest');
+    // Fast cycles render immediately. The timing thresholds are covered by state.debounce.test.ts.
     await editPage.checkTextInView('LongTest');
   });
 
@@ -39,7 +37,7 @@ A & B & C & D & E --> F & G & H & I & J & K & LongTest`
     await editPage.typeInEditor('branch test', { bottom: true, newline: true });
     await editPage.checkTextNotInView('test');
     await editPage.checkInEditor('branch test');
-    await editPage.checkError('Error: Trying to checkout branch which is not yet created.');
+    await editPage.checkError('There is no branch `master` to check out yet.');
   });
 
   test('should update diagram after entire text is removed', async ({ editPage }) => {

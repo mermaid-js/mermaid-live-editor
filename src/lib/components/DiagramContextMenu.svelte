@@ -9,12 +9,14 @@
   } from '#lib/util/export.js';
   import { notify } from '#lib/util/notify.js';
   import type { PanZoomState } from '#lib/util/panZoom.js';
+  import { getSourceLink } from '#lib/util/sourceLink.svelte.js';
   import { urls, validatedState } from '#lib/util/state.svelte.js';
   import { logEvent } from '#lib/util/stats.js';
   import { copyToClipboard } from '#lib/util/util.js';
   import * as ContextMenu from '#lib/components/ui/context-menu/index.js';
   import type { Component, Snippet } from 'svelte';
   import CodeIcon from '~icons/custom/code';
+  import FindIcon from '~icons/material-symbols/manage-search-rounded';
   import CopyIcon from '~icons/material-symbols/content-copy-outline-rounded';
   import MMDFileIcon from '~icons/hugeicons/file-code';
   import PNGFileIcon from '~icons/hugeicons/png-01';
@@ -24,6 +26,14 @@
   import ResetIcon from '~icons/material-symbols/screenshot-frame-2';
 
   let { children, panZoomState }: { children: Snippet; panZoomState: PanZoomState } = $props();
+
+  const link = getSourceLink();
+  let navigating = false;
+  const showSource = (find = false) => {
+    if (!link.context) return;
+    navigating = true;
+    link.goTo(link.context, find);
+  };
 
   const run = (item: MenuItem) => async () => {
     try {
@@ -55,6 +65,38 @@
   }
 
   const groups: MenuGroup[] = $derived([
+    ...(link.context
+      ? [
+          {
+            heading: 'Element',
+            items: [
+              {
+                action: () => showSource(),
+                event: 'goToSource',
+                icon: CodeIcon,
+                label: 'Go to source',
+                testId: TID.contextMenuGoToSource
+              },
+              {
+                action: () => showSource(true),
+                event: 'findReferences',
+                hidden: link.context.references.length < 2,
+                icon: FindIcon,
+                label: `Find references (${link.context.references.length})`,
+                testId: TID.contextMenuFindReferences
+              },
+              {
+                action: () => link.context && copyToClipboard(link.context.text),
+                event: 'copySource',
+                icon: CopyIcon,
+                label: 'Copy source',
+                success: 'Element source copied to clipboard',
+                testId: TID.contextMenuCopySource
+              }
+            ]
+          }
+        ]
+      : []),
     {
       heading: 'Copy',
       items: [
@@ -141,10 +183,27 @@
   onOpenChange={(open) => {
     if (open) logEvent('contextMenu', { action: 'open' });
   }}>
-  <ContextMenu.Trigger class="h-full w-full" data-testid={TID.diagramContextMenuTrigger}>
+  <ContextMenu.Trigger
+    onpointerdowncapture={(event) => {
+      link.context = link.targetAt(event);
+    }}
+    oncontextmenucapture={(event) => {
+      link.context = link.targetAt(event);
+    }}
+    class="h-full w-full"
+    data-testid={TID.diagramContextMenuTrigger}>
     {@render children()}
   </ContextMenu.Trigger>
-  <ContextMenu.Content class="min-w-56">
+  <!-- A tall menu can open under the pointer. Releasing the right button must not activate an item. -->
+  <ContextMenu.Content
+    onpointerupcapture={(event) => {
+      if (event.button !== 0) event.preventDefault();
+    }}
+    class="min-w-56"
+    onCloseAutoFocus={(event) => {
+      if (navigating) event.preventDefault();
+      navigating = false;
+    }}>
     {#each groups as group, index (index)}
       {#if index > 0}
         <ContextMenu.Separator />

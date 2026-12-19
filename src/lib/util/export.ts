@@ -5,11 +5,8 @@ import {
   validatedState,
   waitForRender
 } from '#lib/util/state.svelte.js';
-import { version as FAVersion } from '@fortawesome/fontawesome-free/package.json';
 import dayjs from 'dayjs';
 import { toBase64 } from 'js-base64';
-
-const FONT_AWESOME_URL = `https://cdnjs.cloudflare.com/ajax/libs/font-awesome/${FAVersion}/css/all.min.css`;
 
 export type ImageSizeMode = 'auto' | 'width' | 'height';
 export interface ImageSize {
@@ -57,6 +54,9 @@ const getSvgElement = () => {
     throw new Error('svg not found');
   }
   const svgElement = source.cloneNode(true) as HTMLElement;
+  // Editor-only selection is transient, even when the source is included in the SVG.
+  for (const el of svgElement.querySelectorAll('[data-source-highlight]'))
+    el.removeAttribute('data-source-highlight');
   svgElement.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
 
   // svg-pan-zoom removes the viewBox and positions the diagram in editor pixels.
@@ -100,7 +100,6 @@ const getBase64SVG = (svg?: HTMLElement, width?: number, height?: number): strin
     .replaceAll(/<img([^>]*)>/g, (m, g: string) => `<img ${g} />`);
 
   return toBase64(`<?xml version="1.0" encoding="UTF-8"?>
-<?xml-stylesheet href="${FONT_AWESOME_URL}" type="text/css"?>
 ${svgString}`);
 };
 
