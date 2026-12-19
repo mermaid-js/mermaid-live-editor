@@ -200,6 +200,34 @@ editorTest.describe('Share dialog', () => {
     }
   );
 
+  for (const [format, width, height, renderedWidth, renderedHeight] of [
+    ['iframe', '40rem', '50vh', '640px', '400px'],
+    ['Web component', '340.5', '50%', '340.5px', '300px']
+  ]) {
+    editorTest(
+      `should size the copied ${format} in the host page`,
+      async ({ context, editPage, page }) => {
+        void editPage;
+        await page.getByRole('button', { name: 'Share' }).click();
+        const dialog = page.getByRole('dialog');
+        await dialog.getByRole('button', { name: 'Embed', exact: true }).click();
+        await dialog.getByRole('radio', { exact: true, name: format }).click();
+        await dialog.getByLabel('Width').fill(width);
+        await dialog.getByLabel('Height').fill(height);
+        const snippet = await page.getByTestId(TID.embedSnippet).inputValue();
+
+        const host = await context.newPage();
+        await host.setViewportSize({ height: 800, width: 1200 });
+        await host.setContent(
+          `<!doctype html><style>html { font-size: 16px }</style><div style="height:600px">${snippet}</div>`
+        );
+        const frame = host.locator('iframe');
+        await expect.soft(frame).toHaveCSS('width', renderedWidth);
+        await expect(frame).toHaveCSS('height', renderedHeight);
+      }
+    );
+  }
+
   editorTest('should offer iframe and web component snippets', async ({ editPage, page }) => {
     void editPage;
     await page.getByRole('button', { name: 'Share' }).click();
