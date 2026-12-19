@@ -49,11 +49,24 @@ const fixForeignObjectClipping = (svg: HTMLElement) => {
 };
 
 const getSvgElement = () => {
-  const svgElement = document.querySelector('#container svg')?.cloneNode(true) as HTMLElement;
+  const source = document.querySelector('#container svg');
+  if (!source) {
+    throw new Error('svg not found');
+  }
+  const svgElement = source.cloneNode(true) as HTMLElement;
   // Editor-only selection is transient, even when the source is included in the SVG.
   for (const el of svgElement.querySelectorAll('[data-source-highlight]'))
     el.removeAttribute('data-source-highlight');
   svgElement.setAttribute('xmlns:xlink', 'http://www.w3.org/1999/xlink');
+
+  // svg-pan-zoom removes the viewBox and positions the diagram in editor pixels.
+  // Give the download that coordinate system so it scales with its new container.
+  if (!source.hasAttribute('viewBox') && source.querySelector('.svg-pan-zoom_viewport')) {
+    const { clientWidth, clientHeight } = source;
+    if (clientWidth > 0 && clientHeight > 0) {
+      svgElement.setAttribute('viewBox', `0 0 ${clientWidth} ${clientHeight}`);
+    }
+  }
   return svgElement;
 };
 

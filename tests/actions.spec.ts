@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { TID } from '#lib/constants.ts';
 import { expect, test } from './test';
 
@@ -35,6 +36,27 @@ test.describe('Check actions', () => {
     );
     await editPage.checkInEditor('FromFile');
     await editPage.checkTextInView('FromFile');
+  });
+
+  test('keeps the diagram in view when the downloaded SVG is scaled down', async ({
+    editPage,
+    page
+  }) => {
+    const svg = editPage.view.locator('#container > svg');
+    await expect(svg.locator('.svg-pan-zoom_viewport')).toBeVisible();
+    const size = await svg.evaluate((el) => [el.clientWidth, el.clientHeight]);
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      page.getByTestId(TID.downloadSVG).click()
+    ]);
+    const content = readFileSync(await download.path(), 'utf8');
+    const viewBox = await page.evaluate((text) => {
+      const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+      return doc.documentElement.getAttribute('viewBox');
+    }, content);
+
+    expect(viewBox).toBe(`0 0 ${size.join(' ')}`);
+    await expect(svg).not.toHaveAttribute('viewBox');
   });
 
   test('should download png and svg', async ({ editPage }) => {
