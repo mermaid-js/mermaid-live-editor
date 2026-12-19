@@ -100,8 +100,8 @@ test.describe('Site Loads', () => {
     const parsedConfig = JSON.parse(parsedStore.mermaid) as Record<string, unknown>;
     expect(parsedConfig).toEqual({
       someOtherSetting: 'Test value',
-      // The editor fills in the diagram type's default theme (a flowchart here).
-      theme: 'redux-color',
+      // The editor fills in mermaid's default theme.
+      theme: 'default',
       themeVariables: {}
     });
     // should scrub unsafe securityLevel but keep other settings
@@ -145,7 +145,7 @@ test.describe('Site Loads', () => {
   test('should show troubleshooting steps if loading fails', async ({ editPage, page }) => {
     await editPage.start('/#/edit/eyJjb2RlIjoiZ3JhcGggVERcbiAg');
     await page.reload({ waitUntil: 'networkidle' });
-    await editPage.checkTextInView('Please Click here to Raise an issue in github.');
+    await expect(editPage.view.getByRole('link', { name: /Raise an issue/ })).toBeVisible();
   });
 });
 

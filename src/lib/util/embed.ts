@@ -10,13 +10,13 @@ export type EmbedMode = 'dark' | 'light';
 
 export interface EmbedSettings {
   code: string;
-  /** Mermaid config actually rendered (includes `theme` + `look`, sanitized, securityLevel strict). */
+  /** Mermaid config actually rendered (includes `theme` + `handDrawn`, sanitized, securityLevel strict). */
   config: MermaidConfig;
   /** Whether interactive controls (pan/zoom buttons + mode switcher) are shown. */
   controls: boolean;
   /** Whether the dotted background is drawn. */
   grid: boolean;
-  /** Mermaid `look`: classic | handDrawn | neo. */
+  /** Mermaid look: classic | handDrawn. */
   look: string;
   /** Widget chrome appearance (light/dark page), independent of the diagram theme. */
   mode: EmbedMode;
@@ -112,16 +112,28 @@ export const resolveEmbedSettings = (url: URL): ResolvedEmbed => {
 
   const code = hashCode ?? (baseState?.code || defaultState.code);
 
-  const config: MermaidConfig = {
+  const config: MermaidConfig & { handDrawn?: boolean; look?: unknown } = {
     ...silentlySanitizeConfig(baseState?.mermaid),
     ...silentlySanitizeConfig(q.get('config') ?? undefined)
   };
+  const legacyLook = config.look;
+  delete config.look;
 
   // Diagram theme + look (Mermaid config). Query overrides hash state; then defaults.
+  // v13 removed `look` in favor of `@mermaid-js/plugin-hand-drawn`'s `handDrawn` boolean.
   const theme = q.get('theme') ?? (config.theme as string | undefined) ?? 'default';
-  const look = q.get('look') ?? (config.look as string | undefined) ?? 'classic';
+  const lookParam = q.get('look');
+  const handDrawn =
+    lookParam !== null
+      ? lookParam === 'handDrawn'
+      : (config.handDrawn ?? legacyLook === 'handDrawn');
+  const look = handDrawn ? 'handDrawn' : 'classic';
   config.theme = theme as MermaidConfig['theme'];
-  config.look = look as MermaidConfig['look'];
+  if (handDrawn) {
+    config.handDrawn = true;
+  } else {
+    delete config.handDrawn;
+  }
   config.securityLevel = 'strict';
 
   // Chrome appearance (independent). Explicit ?mode= wins; otherwise follow the theme's darkness.

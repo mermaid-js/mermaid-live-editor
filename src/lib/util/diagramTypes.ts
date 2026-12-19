@@ -13,8 +13,6 @@ export interface DiagramDocs {
 export interface DiagramInfo {
   /** Canonical id: the detector id, with variants (e.g. `flowchart-v2`) folded together. */
   id: string;
-  /** Mermaid config section key when it differs from `id` (e.g. `xychart` → `xyChart`). */
-  configSection?: string;
   /** Paths relative to the docs base URL. Absent when there is no docs page. */
   docs?: DiagramDocs;
   /** Whether Mermaid Chart can edit this diagram type visually. */
@@ -26,6 +24,7 @@ export interface DiagramInfo {
 type DiagramTraits = Partial<Omit<DiagramInfo, 'id'>>;
 
 const aliases: Record<string, string> = {
+  c4beta: 'c4',
   classDiagram: 'class',
   'flowchart-elk': 'flowchart',
   'flowchart-v2': 'flowchart',
@@ -82,6 +81,9 @@ const catalog: Record<string, DiagramTraits> = {
   journey: {
     docs: { code: '/syntax/userJourney.html' }
   },
+  json: {
+    docs: { code: '/syntax/json.html' }
+  },
   kanban: {
     docs: { code: '/syntax/kanban.html', config: '/syntax/kanban.html#configuration-options' }
   },
@@ -111,15 +113,12 @@ const catalog: Record<string, DiagramTraits> = {
     docs: { code: '/syntax/railroad.html#ir-primitives-railroad-beta' }
   },
   railroadAbnf: {
-    configSection: 'railroad',
     docs: { code: '/syntax/railroad.html#abnf-railroad-abnf-beta' }
   },
   railroadEbnf: {
-    configSection: 'railroad',
     docs: { code: '/syntax/railroad.html#ebnf-railroad-ebnf-beta' }
   },
   railroadPeg: {
-    configSection: 'railroad',
     docs: { code: '/syntax/railroad.html#peg-railroad-peg-beta' }
   },
   requirement: {
@@ -162,8 +161,10 @@ const catalog: Record<string, DiagramTraits> = {
     docs: { code: '/syntax/wardley.html', config: '/syntax/wardley.html#configuration' }
   },
   xychart: {
-    configSection: 'xyChart',
     docs: { code: '/syntax/xyChart.html', config: '/syntax/xyChart.html#chart-configurations' }
+  },
+  yaml: {
+    docs: { code: '/syntax/json.html' }
   },
   zenuml: {
     docs: { code: '/syntax/zenuml.html' },
@@ -176,9 +177,8 @@ export const describeDiagram = (detectedType: string | undefined): DiagramInfo |
     return undefined;
   }
   const id = aliases[detectedType] ?? detectedType;
-  const { configSection, docs, externalServices = true, visualEdit = false } = catalog[id] ?? {};
+  const { docs, externalServices = true, visualEdit = false } = catalog[id] ?? {};
   return {
-    ...(configSection && { configSection }),
     ...(docs && { docs }),
     externalServices,
     id,

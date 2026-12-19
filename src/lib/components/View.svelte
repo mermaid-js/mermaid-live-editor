@@ -8,6 +8,7 @@
     markRenderSettled,
     markRenderStarted,
     reportRenderTime,
+    updateCode,
     updateCodeStore,
     validatedState
   } from '#lib/util/state.svelte.js';
@@ -25,12 +26,14 @@
   let {
     isLivePreview = false,
     normalizedViewport,
+    onDiagram,
     panZoomState = new PanZoomState(),
     shouldShowGrid = true,
     updatePanZoomState = true
   }: {
     isLivePreview?: boolean;
     normalizedViewport?: NormalizedViewport;
+    onDiagram?: (code: string, svg?: SVGSVGElement) => void;
     panZoomState?: PanZoomState;
     shouldShowGrid?: boolean;
     updatePanZoomState?: boolean;
@@ -70,6 +73,7 @@
     if (graphDiv && state.panZoom) {
       handlePanZoom(state, graphDiv, liveViewport, livePreview);
     }
+    onDiagram?.(state.code, graphDiv);
     renderError = false;
     reportRenderTime(renderTime);
     saveStatistics({ code: state.code, diagramType, isRough: state.rough, renderTime });
@@ -84,6 +88,7 @@
 
   const handleError = (error_: unknown, renderTime: number, { state }: RenderTrigger) => {
     console.error('view fail', error_);
+    onDiagram?.(state.code);
     renderError = true;
     reportRenderTime(renderTime);
     saveStatistics({ code: state.code, diagramType: undefined, isRough: state.rough, renderTime });
@@ -116,6 +121,7 @@
   renderKey={currentState.panZoom ?? true}
   triggerKey={trigger}
   onPlaced={handlePlaced}
+  onCodeChange={isLivePreview ? undefined : (nextCode) => updateCode(nextCode)}
   onRenderStart={markRenderStarted}
   onRenderEnd={markRenderEnded}
   onSkipped={handleSkipped}
