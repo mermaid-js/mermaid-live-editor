@@ -12,7 +12,11 @@
   import Snowfall from '#lib/components/Snowfall.svelte';
   import MainMenu from '#lib/components/MainMenu.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
-  import { dismissPromotion, getActivePromotion } from '#lib/util/promos/promo.svelte.js';
+  import {
+    dismissPromotion,
+    getActivePromotion,
+    type PromoItem
+  } from '#lib/util/promos/promo.svelte.js';
   import PromoBanner from '#lib/util/promos/PromoBanner.svelte';
   import { untrack, type Snippet } from 'svelte';
   import MermaidIcon from '~icons/custom/mermaid';
@@ -28,11 +32,12 @@
 
   let activePromotion = $state(untrack(() => (hidePromotion ? undefined : getActivePromotion())));
 
-  const trackBannerClick = () => {
+  const trackBannerClick = (item: PromoItem) => {
     if (!activePromotion) {
       return;
     }
     logEvent('bannerClick', {
+      ...(item.campaign && { campaign: item.campaign }),
       promotion: activePromotion.id
     });
     logMermaidChartClick('banner');
@@ -57,7 +62,7 @@
       return;
     }
     const interval = setInterval(() => {
-      if (activePromotion && activePromotion.endDate.getTime() <= Date.now()) {
+      if (activePromotion?.endDate && activePromotion.endDate.getTime() <= Date.now()) {
         activePromotion = getActivePromotion();
       }
     }, promotionCheckIntervalMs);
@@ -67,15 +72,11 @@
 
 {#if activePromotion}
   <div class="top-bar z-10 hidden h-fit w-full bg-primary sm:flex">
-    <div
-      class="flex grow"
-      role="button"
-      tabindex="0"
-      onclick={trackBannerClick}
-      onkeypress={trackBannerClick}>
+    <div class="flex grow">
       {#key activePromotion.id}
         <PromoBanner
           items={activePromotion.items}
+          onclick={trackBannerClick}
           variant={activePromotion.variant}
           {closeBanner} />
       {/key}
