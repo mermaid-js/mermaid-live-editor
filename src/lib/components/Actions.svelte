@@ -29,13 +29,16 @@
   const imageSize = () => ({ mode: imageSizeMode, size: imageSizeValue });
 
   const onCopyClipboard = async () => {
-    await copyPNG(imageSize());
-    logEvent('copyClipboard');
+    const size = imageSize();
+    await copyPNG(size);
+    logEvent('copyClipboard', { pngSizeMode: size.mode });
   };
 
   const onDownloadPNG = async () => {
-    await downloadPNG(imageSize());
+    const size = imageSize();
+    await downloadPNG(size);
     logEvent('download', {
+      pngSizeMode: size.mode,
       type: 'png'
     });
   };
