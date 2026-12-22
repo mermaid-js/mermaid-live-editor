@@ -255,10 +255,17 @@
     applyEditorTheme(mode.current);
 
     const resizeObserver = new ResizeObserver((entries) => {
+      const position = editor?.getPosition();
+      const isCursorVisible =
+        position && editor?.getVisibleRanges().some((range) => range.containsPosition(position));
       editor?.layout({
         height: entries[0].contentRect.height,
         width: entries[0].contentRect.width
       });
+      // Keep the line being edited in view when the error message takes up space.
+      if (isCursorVisible && editor?.hasTextFocus()) {
+        editor.revealLine(position.lineNumber);
+      }
     });
 
     if (divElement.parentElement) {

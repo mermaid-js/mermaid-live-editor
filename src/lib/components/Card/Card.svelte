@@ -1,7 +1,9 @@
 <script lang="ts">
   import type { Tab } from '#lib/types.js';
   import type { Component, Snippet } from 'svelte';
+  import type { ClassValue } from 'svelte/elements';
   import { quintOut } from 'svelte/easing';
+  import { prefersReducedMotion } from 'svelte/motion';
   import { slide } from 'svelte/transition';
   import CollapseAllIcon from '~icons/material-symbols/collapse-all-rounded';
   import Tabs from './Tabs.svelte';
@@ -19,6 +21,7 @@
     };
     onselect?: (tab: Tab) => void;
     actions?: Snippet;
+    class?: ClassValue;
     children: Snippet;
   }
 
@@ -32,6 +35,7 @@
     icon,
     onselect,
     actions,
+    class: className,
     children
   }: Props = $props();
 
@@ -41,14 +45,26 @@
     }
   };
 
+  let card: HTMLElement;
+
+  // The card can open below the visible part of a scrolling column.
+  const scrollToCard = () => {
+    card.scrollIntoView({
+      behavior: prefersReducedMotion.current ? 'auto' : 'smooth',
+      block: 'nearest'
+    });
+  };
+
   const isTabsShown = $derived(isOpen && tabs.length > 0);
 </script>
 
 <div
+  bind:this={card}
   class={[
     'card flex h-fit flex-col overflow-hidden rounded-2xl border-2 border-muted',
     isOpen && 'isOpen flex-grow',
-    isStackable ? 'flex-1 group-has-[.isOpen]:w-full group-has-[.isOpen]:flex-none' : 'w-full'
+    isStackable ? 'flex-1 group-has-[.isOpen]:w-full group-has-[.isOpen]:flex-none' : 'w-full',
+    className
   ]}>
   <div
     role="toolbar"
@@ -78,7 +94,10 @@
     {/if}
   </div>
   {#if isOpen}
-    <div class="flex-grow overflow-x-auto" transition:slide={{ easing: quintOut }}>
+    <div
+      class="flex-grow overflow-x-auto"
+      transition:slide={{ easing: quintOut }}
+      onintroend={scrollToCard}>
       {@render children()}
     </div>
   {/if}

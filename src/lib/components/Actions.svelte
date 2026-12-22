@@ -94,10 +94,11 @@
 {/snippet}
 
 <Card title="Actions" isStackable icon={{ component: DownloadIcon, class: 'rotate-180' }}>
-  <div class="flex min-w-fit flex-col gap-2 p-2">
-    <div class="flex w-full items-center gap-2 py-2 whitespace-nowrap">
+  <div class="flex flex-col gap-2 p-2">
+    <div class="flex w-full flex-wrap items-center gap-2 py-2 whitespace-nowrap">
       PNG size
       <ToggleGroup.Root
+        class="flex-wrap justify-start"
         type="single"
         variant="outline"
         bind:value={imageSizeMode}
@@ -115,13 +116,14 @@
           class={['size-6 shrink-0 transition-all', imageSizeMode === 'width' && 'rotate-90']} />
       {/if}
       <Input
+        class="w-20 flex-1"
         type="number"
         min="3"
         max="10000"
         disabled={imageSizeMode === 'auto'}
         bind:value={imageSizeValue} />
     </div>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
       {@render dualActionButton('PNG', onDownloadPNG, urls.current.png)}
       {@render dualActionButton('SVG', onDownloadSVG, urls.current.svg)}
       <ExternalLinkWrapper domain={getDomain(urls.current.kroki)} isVisible={!!urls.current.kroki}>
@@ -132,7 +134,7 @@
         </a>
       </ExternalLinkWrapper>
     </div>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
       {@render dualActionButton('MMD', onDownloadMMD)}
       <Button class="flex-grow" onclick={pickDiagramFile} data-testid={TID.openFileButton}>
         <FileOpenIcon />

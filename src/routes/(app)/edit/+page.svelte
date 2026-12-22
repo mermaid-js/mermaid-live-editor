@@ -175,7 +175,10 @@
         class="gap-4 p-2 pt-0 sm:gap-0 sm:p-6 sm:pt-0">
         <Resizable.Pane bind:this={editorPane} defaultSize={30} minSize={15}>
           <div class="flex h-full flex-col gap-4 sm:gap-6">
+            <!-- The code gives up its spare height first, then the panels below scroll.
+                 The percentage leaves room for the panels in very short windows. -->
             <Card
+              class="min-h-[min(13rem,47%)] shrink-[999]"
               onselect={tabSelectHandler}
               isOpen
               tabs={editorTabs}
@@ -187,7 +190,8 @@
               <Editor {isMobile} />
             </Card>
 
-            <div class="group flex flex-wrap justify-between gap-4 sm:gap-6">
+            <div
+              class="group flex min-h-0 flex-wrap justify-between gap-4 overflow-y-auto rounded-2xl sm:gap-6">
               <Preset />
               <Actions />
             </div>
