@@ -13,8 +13,8 @@ describe('mermaid.ai CTA URLs', () => {
     const url = new URL(getFlowSignUpUrl({ utmCampaign: 'flow_nov26', utmMedium }));
     expect(url.pathname).toBe('/app/sign-up');
     expect(Object.fromEntries(url.searchParams)).toEqual({
+      colorMode: 'light',
       redirect: '/flow/new',
-      theme: 'light',
       utm_campaign: 'flow_nov26',
       utm_medium: utmMedium,
       utm_source: 'mermaid_live_editor'
@@ -25,23 +25,23 @@ describe('mermaid.ai CTA URLs', () => {
     const url = new URL(getDiagramEditorUrl({ utmCampaign: 'visual_editor_nov26', utmMedium }));
     expect(url.pathname).toBe('/app/diagrams/new');
     expect(Object.fromEntries(url.searchParams)).toEqual({
+      colorMode: 'light',
       entryPoint: 'onboarding',
-      theme: 'light',
       utm_campaign: 'visual_editor_nov26',
       utm_medium: utmMedium,
       utm_source: 'mermaid_live_editor'
     });
   });
 
-  for (const theme of ['dark', 'light'] as const) {
-    it(`tells mermaid.ai the editor is in ${theme} mode`, () => {
-      setMode(theme);
+  for (const colorMode of ['dark', 'light'] as const) {
+    it(`tells mermaid.ai the editor is in ${colorMode} mode`, () => {
+      setMode(colorMode);
       const signUp = new URL(getFlowSignUpUrl({ utmCampaign: 'flow_nov26', utmMedium }));
       const editor = new URL(
         getDiagramEditorUrl({ utmCampaign: 'visual_editor_nov26', utmMedium })
       );
-      expect(signUp.searchParams.get('theme')).toBe(theme);
-      expect(editor.searchParams.get('theme')).toBe(theme);
+      expect(signUp.searchParams.get('colorMode')).toBe(colorMode);
+      expect(editor.searchParams.get('colorMode')).toBe(colorMode);
     });
   }
 });
