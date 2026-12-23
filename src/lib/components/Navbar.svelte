@@ -9,6 +9,7 @@
 
 <script lang="ts">
   import { resolve } from '$app/paths';
+  import Snowfall from '#lib/components/Snowfall.svelte';
   import MainMenu from '#lib/components/MainMenu.svelte';
   import { Button } from '#lib/components/ui/button/index.js';
   import { dismissPromotion, getActivePromotion } from '#lib/util/promos/promo.svelte.js';
@@ -96,13 +97,16 @@
   class="z-50 grid grid-cols-[1fr_auto_1fr] items-center gap-2 px-2 py-3 sm:flex sm:justify-between sm:px-4 md:px-6 md:py-4">
   <div class="flex items-center gap-1 sm:gap-2">
     <MainMenu {mobileMenu} />
-    <a
-      href={resolve('/(app)')}
-      aria-label="Mermaid Live Editor"
-      class="flex items-center gap-2 font-semibold whitespace-nowrap">
-      <MermaidIcon class="size-6" />
-      <span class="hidden md:inline"><span class="text-accent">Mermaid</span> Live Editor</span>
-    </a>
+    <div class="snow-logo relative -my-3 py-3">
+      <a
+        href={resolve('/(app)')}
+        aria-label="Mermaid Live Editor"
+        class="flex items-center gap-2 font-semibold whitespace-nowrap">
+        <MermaidIcon class="size-6" />
+        <span class="hidden md:inline"><span class="text-accent">Mermaid</span> Live Editor</span>
+      </a>
+      <Snowfall />
+    </div>
   </div>
   <div id="menu" class="contents items-center gap-2 sm:flex md:gap-3">
     {@render children()}
