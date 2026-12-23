@@ -28,7 +28,8 @@ test.describe('Site Loads', () => {
     await editPage.toggleSampleDiagrams();
     const sequence = page.getByRole('button', { exact: true, name: 'Sequence' });
     await sequence.click();
-    await expect(sequence).toHaveAttribute('aria-current', 'true');
+    await expect(sequence).toHaveAttribute('aria-expanded', 'true');
+    await expect(sequence).not.toHaveAttribute('aria-current');
 
     const payment = page.getByRole('button', { name: 'Online Payment Flow' });
     await payment.click();
