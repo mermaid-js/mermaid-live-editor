@@ -4,8 +4,11 @@ import {
   downloadMMD,
   downloadPNG,
   downloadSVG,
-  isClipboardAvailable
+  isClipboardAvailable,
+  type ImageSize
 } from '#lib/util/export.js';
+import { notify } from '#lib/util/notify.js';
+import { logEvent } from '#lib/util/stats.js';
 import { urls, validatedState } from '#lib/util/state.svelte.js';
 import { copyToClipboard } from '#lib/util/util.js';
 import type { Component } from 'svelte';
@@ -33,14 +36,30 @@ export interface MenuGroup {
   items: MenuItem[];
 }
 
+export const runMenuItem = async (
+  item: MenuItem,
+  source: 'contextMenu' | 'exportMenu'
+): Promise<boolean> => {
+  try {
+    await item.action();
+    logEvent(source, { action: item.event });
+    if (item.success) notify(item.success);
+    return true;
+  } catch (error) {
+    console.error(error);
+    notify('Something went wrong');
+    return false;
+  }
+};
+
 // These read reactive state, so call them inside $derived.
 const hasError = () => validatedState.current.error !== undefined;
 
-export const copyGroup = (): MenuGroup => ({
+export const copyGroup = (imageSize?: ImageSize): MenuGroup => ({
   heading: 'Copy',
   items: [
     {
-      action: copyPNG,
+      action: () => copyPNG(imageSize),
       disabled: hasError(),
       event: 'copyImage',
       hidden: !isClipboardAvailable(),
@@ -77,23 +96,16 @@ export const copyGroup = (): MenuGroup => ({
   ]
 });
 
-export const downloadGroup = (): MenuGroup => ({
+export const downloadGroup = (imageSize?: ImageSize): MenuGroup => ({
   heading: 'Download',
   items: [
     {
-      action: downloadPNG,
+      action: () => downloadPNG(imageSize),
       disabled: hasError(),
       event: 'downloadPNG',
       icon: PNGFileIcon,
       label: 'PNG',
       testId: TID.contextMenuDownloadPNG
-    },
-    {
-      action: downloadMMD,
-      event: 'downloadMMD',
-      icon: MMDFileIcon,
-      label: 'MMD',
-      testId: TID.contextMenuDownloadMMD
     },
     {
       action: downloadSVG,
@@ -102,6 +114,13 @@ export const downloadGroup = (): MenuGroup => ({
       icon: SVGFileIcon,
       label: 'SVG',
       testId: TID.contextMenuDownloadSVG
+    },
+    {
+      action: downloadMMD,
+      event: 'downloadMMD',
+      icon: MMDFileIcon,
+      label: 'MMD',
+      testId: TID.contextMenuDownloadMMD
     }
   ]
 });

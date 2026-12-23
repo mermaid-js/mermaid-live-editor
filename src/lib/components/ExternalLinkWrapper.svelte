@@ -23,6 +23,7 @@
     sharesData?: boolean;
   } = $props();
 
+  const horizontal = $derived(side === 'left' || side === 'right');
   let shouldDisableComponent = $derived(
     shouldCheckDiagramType &&
       describeDiagram(validatedState.current.diagramType)?.externalServices === false
@@ -37,7 +38,15 @@
           {@render children()}
         </div>
       </Tooltip.Trigger>
-      <Tooltip.Content {side} class="bg-secondary shadow-xl">
+      <Tooltip.Content
+        {side}
+        sideOffset={horizontal ? 12 : 4}
+        collisionPadding={horizontal ? 4 : 0}
+        class={[
+          'bg-secondary shadow-xl',
+          horizontal &&
+            'max-w-(--bits-tooltip-content-available-width) wrap-anywhere max-[380px]:px-1 max-[340px]:text-[11px]'
+        ]}>
         <div
           class="flex cursor-help items-center gap-2"
           title={sharesData
@@ -48,11 +57,8 @@
               This diagram type is not supported in {domain}
             </div>
           {:else}
-            <ExternalLinkIcon />
-            <span class="flex items-center gap-1">
-              {labelPrefix}
-              <div class="text-accent">{domain}</div>
-            </span>
+            <ExternalLinkIcon class={horizontal ? 'shrink-0 max-[380px]:hidden' : undefined} />
+            <span>{labelPrefix} <span class="text-accent">{domain}</span></span>
           {/if}
         </div>
       </Tooltip.Content>

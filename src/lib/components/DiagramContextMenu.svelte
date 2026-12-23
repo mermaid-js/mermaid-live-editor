@@ -97,6 +97,6 @@
       if (navigating) event.preventDefault();
       navigating = false;
     }}>
-    <DiagramMenuGroups {groups} source="contextMenu" />
+    <DiagramMenuGroups {groups} />
   </ContextMenu.Content>
 </ContextMenu.Root>

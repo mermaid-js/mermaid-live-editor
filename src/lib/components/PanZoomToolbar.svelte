@@ -5,7 +5,6 @@
   import { Separator } from '#lib/components/ui/separator/index.js';
   import type { PanZoomState } from '#lib/util/panZoom.js';
   import { Toggle } from '#lib/components/ui/toggle/index.js';
-  import type { Snippet } from 'svelte';
   import HighlightCursorIcon from '~icons/material-symbols/highlight-mouse-cursor-rounded';
   import ExpandIcon from '~icons/material-symbols/open-in-full-rounded';
   import ArrowsToCircleIcon from '~icons/material-symbols/screenshot-frame-2';
@@ -15,15 +14,12 @@
   let {
     /** Embeds: keep the zoom buttons visible in a narrow preview. */
     compact = false,
-    exportMenu,
     isMobile = false,
     livePreviewHref,
     sourceLink = $bindable(),
     panZoomState
   }: {
     compact?: boolean;
-    /** Export button for the editor. Omit for store-free embeds. */
-    exportMenu?: Snippet;
     isMobile?: boolean;
     /** When set, shows a live preview link. Omit for store-free embeds. */
     livePreviewHref?: string;
@@ -69,11 +65,8 @@
     onclick={() => panZoomState.zoomIn()}>
     <MagnifyingGlassPlusIcon />
   </Button>
-  {#if exportMenu || livePreviewHref}
-    <Separator orientation="vertical" class={zoomClass} />
-  {/if}
-  {@render exportMenu?.()}
   {#if livePreviewHref}
+    <Separator orientation="vertical" class={zoomClass} />
     <Button
       variant="ghost"
       size="icon"

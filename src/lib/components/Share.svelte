@@ -88,7 +88,15 @@
   onOpenChange={(open) => {
     if (open) embedding = false;
   }}>
-  <Dialog.Trigger class={buttonVariants({ size: 'sm' })}>Share</Dialog.Trigger>
+  <Dialog.Trigger
+    aria-label="Share"
+    class={buttonVariants({
+      variant: 'ghost',
+      size: 'sm',
+      class: 'rounded-r-none px-2.5 sm:px-3 [&_svg]:size-4'
+    })}>
+    <ShareIcon /> <span class="hidden sm:inline">Share</span>
+  </Dialog.Trigger>
   <Dialog.Content
     class={[
       'max-h-[90dvh] w-[calc(100%-2rem)] gap-5 overflow-y-auto rounded-xl p-5 sm:p-6',
