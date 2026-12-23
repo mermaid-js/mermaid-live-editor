@@ -14,12 +14,8 @@ export const TID = {
   contextMenuFindReferences: 'context-menu-find-references',
   contextMenuGoToSource: 'context-menu-go-to-source',
   contextMenuResetView: 'context-menu-reset-view',
-  copyMarkdown: 'copy-markdown',
   diagramContextMenuTrigger: 'diagram-context-menu-trigger',
   diagramDocumentationButton: 'diagram-documentation-button',
-  downloadMMD: 'download-MMD',
-  downloadPNG: 'download-PNG',
-  downloadSVG: 'download-SVG',
   embedEditLink: 'embed-edit-link',
   embedErrorCard: 'embed-error-card',
   embedFooter: 'embed-footer',
@@ -34,7 +30,6 @@ export const TID = {
   livePreviewButton: 'live-preview-button',
   mainMenuButton: 'main-menu-button',
   menuOpenFile: 'menu-open-file',
-  openFileButton: 'open-file-button',
   sourceLink: 'source-link',
   themeToggleButton: 'theme-toggle-button'
 } as const;

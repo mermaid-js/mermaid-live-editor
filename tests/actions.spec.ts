@@ -1,23 +1,38 @@
+import { readFileSync } from 'node:fs';
 import { TID } from '#lib/constants.ts';
 import { expect, test } from './test';
 
 test.describe('Check actions', () => {
-  test.beforeEach(async ({ editPage }) => {
-    await editPage.toggleActions();
+  test('groups the three download formats in the header export menu', async ({
+    editPage,
+    page
+  }) => {
+    await expect(page.locator('nav').getByTestId(TID.exportMenuTrigger)).toBeVisible();
+    await editPage.openExport();
+    const downloads = page.getByRole('group', { name: 'Download', exact: true });
+    await expect(downloads.getByRole('button')).toHaveText(['PNG', 'SVG', 'MMD']);
   });
 
-  test('should update markdown code', async ({ editPage }) => {
-    const oldText = await editPage.markdownInput.inputValue();
+  test('should copy updated markdown code', async ({ editPage, page }) => {
+    const copyMarkdown = async () => {
+      await editPage.openExport();
+      await page.getByTestId(TID.contextMenuCopyMarkdown).click();
+      return page.evaluate(() => navigator.clipboard.readText());
+    };
+    const oldText = await copyMarkdown();
+    expect(oldText).toContain('[![](');
     await editPage.typeInEditor('C --> HistoryTest', { bottom: true, newline: true });
-    await expect(editPage.markdownInput).not.toHaveValue(oldText);
+    await editPage.checkTextInView('HistoryTest');
+    const updatedText = await copyMarkdown();
+    expect(updatedText).not.toBe(oldText);
+    await expect.poll(() => page.url()).toMatch(/#pako:/);
+    expect(updatedText).toContain(`(${page.url()})`);
   });
 
-  test.skip('should load gists from URL', async ({ page }) => {
-    await page
-      .locator('#gist')
-      .fill('https://gist.github.com/sidharthv96/6268a23e673a533dcb198f241fd7012a');
-    await page.getByText('Load Gist').click();
-    await expect(page.getByText('Go shopping!!')).toBeVisible();
+  test('should open the Gist form from the main menu', async ({ editPage, page }) => {
+    await editPage.openMainMenu();
+    await page.getByRole('menuitem', { name: 'Open from Gist' }).click();
+    await expect(page.getByRole('textbox', { name: 'Gist URL' })).toBeVisible();
   });
 
   test('should download the diagram code as an mmd file', async ({ editPage }) => {
@@ -27,14 +42,53 @@ test.describe('Check actions', () => {
     expect(content).toContain('A[Christmas] -->|Get money| B(Go shopping)');
   });
 
-  test('should open a local mmd file into the editor', async ({ editPage, page }) => {
-    await editPage.openFile(
-      page.getByTestId(TID.openFileButton),
-      'opened.mmd',
-      'graph LR\n  Opened --> FromFile'
-    );
-    await editPage.checkInEditor('FromFile');
-    await editPage.checkTextInView('FromFile');
+  test('should export a custom PNG width on mobile', async ({ editPage, page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await editPage.openExport();
+    await page.locator('summary').filter({ hasText: 'PNG size' }).click();
+    await page.getByText('Width', { exact: true }).click();
+    await page.getByRole('spinbutton').fill('640');
+    const errors: Error[] = [];
+    page.on('pageerror', (error) => errors.push(error));
+    const pending = page.waitForEvent('download');
+    await page.getByTestId(TID.contextMenuDownloadPNG).click();
+    const download = await pending;
+    const png = readFileSync(await download.path());
+    expect(png.readUInt32BE(16)).toBe(640);
+    await expect(page.locator('#container .svg-pan-zoom_viewport')).toBeVisible();
+    expect(errors).toEqual([]);
+  });
+
+  test('uses the selected PNG height for copies and tracks both menu and sizing events', async ({
+    editPage,
+    page
+  }) => {
+    const events: string[] = [];
+    page.on('console', (message) => {
+      if (message.text().startsWith('[plausible]')) events.push(message.text());
+    });
+    await editPage.openExport();
+    await page.locator('summary').filter({ hasText: 'PNG size' }).click();
+    await page.getByText('Height', { exact: true }).click();
+    await page.getByRole('spinbutton').fill('360');
+    await page.getByTestId(TID.contextMenuCopyImage).click();
+
+    await expect
+      .poll(() =>
+        page.evaluate(async () => {
+          const image = (await navigator.clipboard.read()).find((item) =>
+            item.types.includes('image/png')
+          );
+          if (!image) return;
+          const bitmap = await createImageBitmap(await image.getType('image/png'));
+          const height = bitmap.height;
+          bitmap.close();
+          return height;
+        })
+      )
+      .toBe(360);
+    expect(events.join('\n')).toMatch(/exportMenu.*copyImage/);
+    expect(events.join('\n')).toMatch(/copyClipboard.*pngSizeMode.*height/);
   });
 
   test('should download png and svg', async ({ editPage }) => {

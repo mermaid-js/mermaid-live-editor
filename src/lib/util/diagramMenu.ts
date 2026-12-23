@@ -1,11 +1,15 @@
 import { TID } from '#lib/constants.js';
+import { describeDiagram } from '#lib/util/diagramTypes.js';
 import {
   copyPNG,
   downloadMMD,
   downloadPNG,
   downloadSVG,
-  isClipboardAvailable
+  isClipboardAvailable,
+  type ImageSize
 } from '#lib/util/export.js';
+import { notify } from '#lib/util/notify.js';
+import { logEvent } from '#lib/util/stats.js';
 import { urls, validatedState } from '#lib/util/state.svelte.js';
 import { copyToClipboard } from '#lib/util/util.js';
 import type { Component } from 'svelte';
@@ -33,15 +37,38 @@ export interface MenuGroup {
   items: MenuItem[];
 }
 
+export const runMenuItem = async (
+  item: MenuItem,
+  source: 'contextMenu' | 'exportMenu'
+): Promise<boolean> => {
+  try {
+    await item.action();
+    logEvent(source, { action: item.event });
+    if (item.success) notify(item.success);
+    return true;
+  } catch (error) {
+    console.error(error);
+    notify('Something went wrong');
+    return false;
+  }
+};
+
+export const isInvalidImageSize = (imageSize?: ImageSize): boolean =>
+  imageSize !== undefined &&
+  imageSize.mode !== 'auto' &&
+  (!Number.isInteger(imageSize.size) || imageSize.size < 3 || imageSize.size > 10_000);
+
 // These read reactive state, so call them inside $derived.
 const hasError = () => validatedState.current.error !== undefined;
+const supportsExternal = () =>
+  describeDiagram(validatedState.current.diagramType)?.externalServices !== false;
 
-export const copyGroup = (): MenuGroup => ({
+export const copyGroup = (imageSize?: ImageSize): MenuGroup => ({
   heading: 'Copy',
   items: [
     {
-      action: copyPNG,
-      disabled: hasError(),
+      action: () => copyPNG(imageSize),
+      disabled: hasError() || isInvalidImageSize(imageSize),
       event: 'copyImage',
       hidden: !isClipboardAvailable(),
       icon: CopyIcon,
@@ -50,7 +77,7 @@ export const copyGroup = (): MenuGroup => ({
       testId: TID.contextMenuCopyImage
     },
     {
-      action: () => copyToClipboard(window.location.href),
+      action: () => copyToClipboard(urls.current.edit),
       event: 'copyLink',
       icon: LinkIcon,
       label: 'Share Link',
@@ -67,6 +94,7 @@ export const copyGroup = (): MenuGroup => ({
     },
     {
       action: () => copyToClipboard(urls.current.mdCode),
+      disabled: !supportsExternal(),
       event: 'copyMarkdown',
       hidden: !urls.current.mdCode,
       icon: MarkdownIcon,
@@ -77,23 +105,16 @@ export const copyGroup = (): MenuGroup => ({
   ]
 });
 
-export const downloadGroup = (): MenuGroup => ({
+export const downloadGroup = (imageSize?: ImageSize): MenuGroup => ({
   heading: 'Download',
   items: [
     {
-      action: downloadPNG,
-      disabled: hasError(),
+      action: () => downloadPNG(imageSize),
+      disabled: hasError() || isInvalidImageSize(imageSize),
       event: 'downloadPNG',
       icon: PNGFileIcon,
       label: 'PNG',
       testId: TID.contextMenuDownloadPNG
-    },
-    {
-      action: downloadMMD,
-      event: 'downloadMMD',
-      icon: MMDFileIcon,
-      label: 'MMD',
-      testId: TID.contextMenuDownloadMMD
     },
     {
       action: downloadSVG,
@@ -102,6 +123,13 @@ export const downloadGroup = (): MenuGroup => ({
       icon: SVGFileIcon,
       label: 'SVG',
       testId: TID.contextMenuDownloadSVG
+    },
+    {
+      action: downloadMMD,
+      event: 'downloadMMD',
+      icon: MMDFileIcon,
+      label: 'MMD',
+      testId: TID.contextMenuDownloadMMD
     }
   ]
 });

@@ -1,7 +1,7 @@
 <script lang="ts">
-  import DiagramMenuGroups from '#lib/components/DiagramMenuGroups.svelte';
+  import { menuHeadingClass } from '#lib/components/menuStyles.js';
   import { TID } from '#lib/constants.js';
-  import { copyGroup, downloadGroup, type MenuGroup } from '#lib/util/diagramMenu.js';
+  import { copyGroup, downloadGroup, runMenuItem, type MenuGroup } from '#lib/util/diagramMenu.js';
   import type { PanZoomState } from '#lib/util/panZoom.js';
   import { getSourceLink } from '#lib/util/sourceLink.svelte.js';
   import { logEvent } from '#lib/util/stats.js';
@@ -97,6 +97,26 @@
       if (navigating) event.preventDefault();
       navigating = false;
     }}>
-    <DiagramMenuGroups {groups} source="contextMenu" />
+    {#each groups as group, index (index)}
+      {#if index > 0}
+        <ContextMenu.Separator />
+      {/if}
+      <ContextMenu.Group>
+        {#if group.heading}
+          <ContextMenu.GroupHeading class={menuHeadingClass}>
+            {group.heading}
+          </ContextMenu.GroupHeading>
+        {/if}
+        {#each group.items.filter((item) => !item.hidden) as item (item.label)}
+          <ContextMenu.Item
+            data-testid={item.testId}
+            disabled={item.disabled}
+            onSelect={() => runMenuItem(item, 'contextMenu')}>
+            <item.icon />
+            {item.label}
+          </ContextMenu.Item>
+        {/each}
+      </ContextMenu.Group>
+    {/each}
   </ContextMenu.Content>
 </ContextMenu.Root>

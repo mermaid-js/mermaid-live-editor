@@ -27,10 +27,6 @@
   import CopyButton from './CopyButton.svelte';
   import CopyInput from './CopyInput.svelte';
 
-  // The address bar can lag behind the diagram while its hash update is debounced.
-  const snapshotUrl = $derived(
-    `${window.location.origin}${window.location.pathname}#${validatedState.current.serialized}`
-  );
   const canShareLive = $derived(
     env.isEnabledMermaidChartLinks &&
       describeDiagram(validatedState.current.diagramType)?.externalServices
@@ -88,7 +84,15 @@
   onOpenChange={(open) => {
     if (open) embedding = false;
   }}>
-  <Dialog.Trigger class={buttonVariants({ size: 'sm' })}>Share</Dialog.Trigger>
+  <Dialog.Trigger
+    aria-label="Share"
+    class={buttonVariants({
+      variant: 'ghost',
+      size: 'sm',
+      class: 'gap-1.5 px-2 hover:bg-muted data-[state=open]:bg-muted sm:px-2.5 [&_svg]:size-4'
+    })}>
+    <ShareIcon /> <span class="hidden sm:inline">Share</span>
+  </Dialog.Trigger>
   <Dialog.Content
     class={[
       'max-h-[90dvh] w-[calc(100%-2rem)] gap-5 overflow-y-auto rounded-xl p-5 sm:p-6',
@@ -124,7 +128,7 @@
         <Dialog.Description>
           This link captures the current version of your diagram.
         </Dialog.Description>
-        <CopyInput value={snapshotUrl} label="Copy link" inputLabel="Snapshot link" />
+        <CopyInput value={urls.current.edit} label="Copy link" inputLabel="Snapshot link" />
       </div>
 
       {#if canShareLive}
