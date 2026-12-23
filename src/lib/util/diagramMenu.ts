@@ -1,4 +1,5 @@
 import { TID } from '#lib/constants.js';
+import { describeDiagram } from '#lib/util/diagramTypes.js';
 import {
   copyPNG,
   downloadMMD,
@@ -52,15 +53,22 @@ export const runMenuItem = async (
   }
 };
 
+export const isInvalidImageSize = (imageSize?: ImageSize): boolean =>
+  imageSize !== undefined &&
+  imageSize.mode !== 'auto' &&
+  (!Number.isInteger(imageSize.size) || imageSize.size < 3 || imageSize.size > 10_000);
+
 // These read reactive state, so call them inside $derived.
 const hasError = () => validatedState.current.error !== undefined;
+const supportsExternal = () =>
+  describeDiagram(validatedState.current.diagramType)?.externalServices !== false;
 
 export const copyGroup = (imageSize?: ImageSize): MenuGroup => ({
   heading: 'Copy',
   items: [
     {
       action: () => copyPNG(imageSize),
-      disabled: hasError(),
+      disabled: hasError() || isInvalidImageSize(imageSize),
       event: 'copyImage',
       hidden: !isClipboardAvailable(),
       icon: CopyIcon,
@@ -69,7 +77,7 @@ export const copyGroup = (imageSize?: ImageSize): MenuGroup => ({
       testId: TID.contextMenuCopyImage
     },
     {
-      action: () => copyToClipboard(window.location.href),
+      action: () => copyToClipboard(urls.current.edit),
       event: 'copyLink',
       icon: LinkIcon,
       label: 'Share Link',
@@ -86,6 +94,7 @@ export const copyGroup = (imageSize?: ImageSize): MenuGroup => ({
     },
     {
       action: () => copyToClipboard(urls.current.mdCode),
+      disabled: !supportsExternal(),
       event: 'copyMarkdown',
       hidden: !urls.current.mdCode,
       icon: MarkdownIcon,
@@ -101,7 +110,7 @@ export const downloadGroup = (imageSize?: ImageSize): MenuGroup => ({
   items: [
     {
       action: () => downloadPNG(imageSize),
-      disabled: hasError(),
+      disabled: hasError() || isInvalidImageSize(imageSize),
       event: 'downloadPNG',
       icon: PNGFileIcon,
       label: 'PNG',

@@ -32,11 +32,28 @@
 
 {#if isVisible}
   <Tooltip.Provider>
-    <Tooltip.Root delayDuration={100}>
+    <Tooltip.Root delayDuration={100} ignoreNonKeyboardFocus={false}>
       <Tooltip.Trigger>
-        <div class={[shouldDisableComponent && 'pointer-events-none cursor-not-allowed grayscale']}>
-          {@render children()}
-        </div>
+        {#snippet child({ props })}
+          <div
+            {...{ ...props, tabindex: undefined, type: undefined }}
+            onfocusin={(event) => {
+              if (event.target instanceof HTMLElement && event.target.matches(':focus-visible')) {
+                (props.onfocus as ((event: FocusEvent) => void) | undefined)?.(event);
+              }
+            }}
+            onfocusout={(event) => {
+              if (
+                !(event.relatedTarget instanceof Node) ||
+                !event.currentTarget.contains(event.relatedTarget)
+              ) {
+                (props.onblur as ((event: FocusEvent) => void) | undefined)?.(event);
+              }
+            }}
+            class={[shouldDisableComponent && 'pointer-events-none cursor-not-allowed grayscale']}>
+            {@render children()}
+          </div>
+        {/snippet}
       </Tooltip.Trigger>
       <Tooltip.Content
         {side}

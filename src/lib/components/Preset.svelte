@@ -1,6 +1,6 @@
 <script lang="ts">
   import Card from '#lib/components/Card/Card.svelte';
-  import { menuPopoverClass, popoverItemClass } from '#lib/components/ui/menuStyles.js';
+  import { menuPopoverClass, popoverItemClass } from '#lib/components/menuStyles.js';
   import * as Popover from '#lib/components/ui/popover/index.js';
   import { describeDiagram } from '#lib/util/diagramTypes.js';
   import { getSampleDiagrams, prefetchDiagram, type SampleExample } from '#lib/util/mermaid.js';
@@ -11,40 +11,7 @@
   import ShapesIcon from '~icons/material-symbols/account-tree-outline-rounded';
   import CheckIcon from '~icons/material-symbols/check-rounded';
 
-  const extras: Record<string, SampleExample[]> = {
-    ZenUML: [
-      {
-        title: 'Order Service',
-        isDefault: true,
-        code: `zenuml
-    title Order Service
-    @Actor Client #FFEBE6
-    @Boundary OrderController #0747A6
-    @EC2 <<BFF>> OrderService #E3FCEF
-    group BusinessService {
-      @Lambda PurchaseService
-      @AzureFunction InvoiceService
-    }
-
-    @Starter(Client)
-    // \`POST /orders\`
-    OrderController.post(payload) {
-      OrderService.create(payload) {
-        order = new Order(payload)
-        if(order != null) {
-          par {
-            PurchaseService.createPO(order)
-            InvoiceService.createInvoice(order)
-          }
-        }
-      }
-    }
-    `
-      }
-    ]
-  };
-
-  const samples = { ...getSampleDiagrams(), ...extras };
+  const samples = getSampleDiagrams();
 
   const loadSampleDiagram = (diagramType: string, example: SampleExample): void => {
     updateCode(example.code, { resetPanZoom: true });
@@ -103,14 +70,14 @@
   {@const [example] = samples[sample]}
   <button
     type="button"
-    aria-current={sample === currentSample}
+    aria-current={sample === currentSample ? 'true' : undefined}
     class="group flex flex-col items-center gap-1 rounded-md px-1 py-1.5 text-center text-xs leading-tight outline-none hover:bg-muted focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-inset aria-[current=true]:bg-primary aria-[current=true]:text-primary-foreground"
     onpointerenter={() => void prefetchDiagram(example.code)}
     onfocus={() => void prefetchDiagram(example.code)}
     {...props}>
     <svg
       viewBox="0 0 32 24"
-      class="h-6 w-8 shrink-0 text-muted-foreground group-hover:text-accent! group-aria-[current=true]:text-primary-foreground"
+      class="h-6 w-8 shrink-0 text-muted-foreground group-hover:text-accent group-aria-[current=true]:text-primary-foreground"
       fill="none"
       stroke="currentColor"
       stroke-width="1.5"
@@ -138,7 +105,7 @@
             {#each samples[sample] as example (example.title)}
               <Popover.Close
                 class={cn(popoverItemClass, 'text-left')}
-                aria-current={example === loadedExample}
+                aria-current={example === loadedExample ? 'true' : undefined}
                 onclick={() => loadSampleDiagram(sample, example)}>
                 {example.title}
                 {#if example === loadedExample}
@@ -149,7 +116,7 @@
           </Popover.Content>
         </Popover.Root>
       {:else}
-        {@render tile(sample, { onclick: () => setOpen(sample, true) })}
+        {@render tile(sample, { onclick: () => loadSampleDiagram(sample, samples[sample][0]) })}
       {/if}
     {/each}
   </div>

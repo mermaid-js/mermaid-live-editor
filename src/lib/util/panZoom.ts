@@ -53,7 +53,7 @@ export class PanZoomState {
     this.isPanEnabled = true;
     this.resizeObserver = new ResizeObserver(([entry]) => {
       // PNG export temporarily replaces the SVG. A zero-sized viewport has no invertible transform.
-      if (entry.contentRect.width > 0 && entry.contentRect.height > 0) {
+      if (entry && entry.contentRect.width > 0 && entry.contentRect.height > 0) {
         this.resize();
       }
     });

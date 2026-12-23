@@ -123,8 +123,12 @@
 
 <div class="flex h-full flex-col overflow-hidden">
   {#snippet chartLink(label: string, href: string, action: 'contactSales' | 'saveDiagram')}
-    {@const variant = action === 'saveDiagram' ? 'accent' : 'default'}
-    <McWrapper labelPrefix={action === 'contactSales' ? 'Opens ' : undefined}>
+    {@const isSave = action === 'saveDiagram'}
+    {@const variant = isSave ? 'accent' : 'default'}
+    <McWrapper
+      labelPrefix={isSave ? undefined : 'Opens'}
+      sharesData={isSave}
+      shouldCheckDiagramType={isSave}>
       {#if isMobile}
         <Menu.Item onSelect={() => logMermaidChartClick(action)}>
           {#snippet child({ props })}
@@ -175,7 +179,9 @@
             aria-pressed={isViewMode === (mode === 'View')}
             class="flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
             onclick={() => {
-              isViewMode = mode === 'View';
+              const next = mode === 'View';
+              if (isViewMode === next) return;
+              isViewMode = next;
               logEvent('mobileViewToggle');
             }}>
             <Icon class="size-4" aria-hidden="true" />

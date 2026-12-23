@@ -10,12 +10,18 @@
     menuPopoverClass,
     menuSeparatorClass,
     popoverItemClass as itemClass
-  } from '#lib/components/ui/menuStyles.js';
+  } from '#lib/components/menuStyles.js';
   import { cn } from '#lib/utils.js';
   import * as ToggleGroup from '#lib/components/ui/toggle-group/index.js';
   import { TID } from '#lib/constants.js';
   import { describeDiagram } from '#lib/util/diagramTypes.js';
-  import { copyGroup, downloadGroup, runMenuItem, type MenuItem } from '#lib/util/diagramMenu.js';
+  import {
+    copyGroup,
+    downloadGroup,
+    isInvalidImageSize,
+    runMenuItem,
+    type MenuItem
+  } from '#lib/util/diagramMenu.js';
   import type { ImageSizeMode } from '#lib/util/export.js';
   import { urls, validatedState } from '#lib/util/state.svelte.js';
   import { logEvent } from '#lib/util/stats.js';
@@ -28,10 +34,8 @@
   let open = $state(false);
   let mode: ImageSizeMode = $state('auto');
   let size = $state(1080);
-  const invalidSize = $derived(
-    mode !== 'auto' && (!Number.isInteger(size) || size < 3 || size > 10000)
-  );
   const imageSize = $derived({ mode, size });
+  const invalidSize = $derived(isInvalidImageSize(imageSize));
   const downloads = $derived(downloadGroup(imageSize));
   const copies = $derived(copyGroup(imageSize));
   const supportsExternal = $derived(
@@ -68,10 +72,9 @@
 
 {#snippet actionButton(item: MenuItem, buttonClass: string)}
   <button
+    type="button"
     class={buttonClass}
-    disabled={item.disabled ||
-      (invalidSize && (item.event === 'downloadPNG' || item.event === 'copyImage')) ||
-      (item.event === 'copyMarkdown' && !supportsExternal)}
+    disabled={item.disabled}
     data-testid={item.testId}
     onclick={() => run(item)}>
     <item.icon />
@@ -90,7 +93,8 @@
     class={buttonVariants({
       variant: 'ghost',
       size: 'sm',
-      class: 'rounded-l-none px-2.5 sm:px-3 [&_svg]:size-4'
+      class:
+        'rounded-l-none px-2.5 data-[state=open]:bg-primary data-[state=open]:text-primary-foreground sm:px-3 [&_svg]:size-4'
     })}>
     <DownloadIcon /> <span class="hidden sm:inline">Export</span>
   </Popover.Trigger>
@@ -105,7 +109,7 @@
       {/each}
     </div>
     <details class="group">
-      <summary class={cn(itemClass, 'group/size')}>
+      <summary class={cn(itemClass, 'group/size list-none [&::-webkit-details-marker]:hidden')}>
         <Settings /> PNG size
         <span
           class="ml-auto flex items-center gap-1 text-xs text-muted-foreground group-hover/size:text-accent-foreground group-focus-visible/size:text-accent-foreground">
@@ -167,7 +171,7 @@
         {@const domain = getDomain(urls.current.png)}
         <ExternalLinkWrapper {domain} side="left">
           <div class={cn(menuItemClass, 'py-0.5')}>
-            <ExternalLinkIcon class="size-4 shrink-0" />
+            <ExternalLinkIcon />
             <span class="truncate">{domain}</span>
             <div class="ml-auto flex shrink-0 divide-x rounded-sm border border-input">
               {#each formats as format (format.label)}
@@ -178,7 +182,7 @@
                   )}
                   aria-label="Open {format.label} in {domain}"
                   href={supportsExternal ? format.url : undefined}
-                  aria-disabled={!supportsExternal}
+                  aria-disabled={!supportsExternal || undefined}
                   rel="noreferrer noopener"
                   target="_blank"
                   onclick={supportsExternal ? () => (open = false) : undefined}>
@@ -195,10 +199,10 @@
           <a
             class={itemClass}
             href={supportsExternal ? urls.current.kroki : undefined}
-            aria-disabled={!supportsExternal}
+            aria-disabled={!supportsExternal || undefined}
             rel="noreferrer noopener"
             target="_blank"
-            onclick={() => (open = false)}>
+            onclick={supportsExternal ? () => (open = false) : undefined}>
             <ExternalLinkIcon /><span class="truncate">{domain}</span>
           </a>
         </ExternalLinkWrapper>

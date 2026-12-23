@@ -27,10 +27,6 @@
   import CopyButton from './CopyButton.svelte';
   import CopyInput from './CopyInput.svelte';
 
-  // The address bar can lag behind the diagram while its hash update is debounced.
-  const snapshotUrl = $derived(
-    `${window.location.origin}${window.location.pathname}#${validatedState.current.serialized}`
-  );
   const canShareLive = $derived(
     env.isEnabledMermaidChartLinks &&
       describeDiagram(validatedState.current.diagramType)?.externalServices
@@ -132,7 +128,7 @@
         <Dialog.Description>
           This link captures the current version of your diagram.
         </Dialog.Description>
-        <CopyInput value={snapshotUrl} label="Copy link" inputLabel="Snapshot link" />
+        <CopyInput value={urls.current.edit} label="Copy link" inputLabel="Snapshot link" />
       </div>
 
       {#if canShareLive}

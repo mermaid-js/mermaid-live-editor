@@ -23,7 +23,10 @@ test.describe('Check actions', () => {
     expect(oldText).toContain('[![](');
     await editPage.typeInEditor('C --> HistoryTest', { bottom: true, newline: true });
     await editPage.checkTextInView('HistoryTest');
-    expect(await copyMarkdown()).not.toBe(oldText);
+    const updatedText = await copyMarkdown();
+    expect(updatedText).not.toBe(oldText);
+    await expect.poll(() => page.url()).toMatch(/#pako:/);
+    expect(updatedText).toContain(`(${page.url()})`);
   });
 
   test('should open the Gist form from the main menu', async ({ editPage, page }) => {
