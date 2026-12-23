@@ -13,7 +13,7 @@ describe('mermaid.ai CTA URLs', () => {
     const url = new URL(getFlowSignUpUrl({ utmCampaign: 'flow_nov26', utmMedium }));
     expect(url.pathname).toBe('/app/sign-up');
     expect(Object.fromEntries(url.searchParams)).toEqual({
-      colorMode: 'light',
+      darkMode: 'false',
       redirect: '/flow/new',
       utm_campaign: 'flow_nov26',
       utm_medium: utmMedium,
@@ -25,7 +25,7 @@ describe('mermaid.ai CTA URLs', () => {
     const url = new URL(getDiagramEditorUrl({ utmCampaign: 'visual_editor_nov26', utmMedium }));
     expect(url.pathname).toBe('/app/diagrams/new');
     expect(Object.fromEntries(url.searchParams)).toEqual({
-      colorMode: 'light',
+      darkMode: 'false',
       entryPoint: 'onboarding',
       utm_campaign: 'visual_editor_nov26',
       utm_medium: utmMedium,
@@ -40,8 +40,8 @@ describe('mermaid.ai CTA URLs', () => {
       const editor = new URL(
         getDiagramEditorUrl({ utmCampaign: 'visual_editor_nov26', utmMedium })
       );
-      expect(signUp.searchParams.get('colorMode')).toBe(colorMode);
-      expect(editor.searchParams.get('colorMode')).toBe(colorMode);
+      expect(signUp.searchParams.get('darkMode')).toBe(String(colorMode === 'dark'));
+      expect(editor.searchParams.get('darkMode')).toBe(String(colorMode === 'dark'));
     });
   }
 });

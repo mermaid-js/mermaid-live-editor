@@ -8,7 +8,7 @@ import { env, MCBaseURL } from './env';
 import { darkVariantOf, defaultTheme, isManagedTheme, parse } from './mermaid';
 import { readJSON, writeJSON } from './persist.svelte';
 import { formatJSON, pakoSerde, serializeState } from './serde';
-import { getColorModeParam } from './colorModeParam';
+import { getDarkModeParam } from './darkModeParam';
 
 export { defaultState };
 
@@ -272,7 +272,7 @@ const urlsCurrent = $derived.by(() => {
         utm_source: C.utmSource,
         utm_medium: medium,
         ...(campaign ? { utm_campaign: campaign } : {}),
-        ...getColorModeParam()
+        ...getDarkModeParam()
       }).toString();
       return {
         save: `${MCBaseURL}/app/plugin/save?state=${serialized}&${params}`,

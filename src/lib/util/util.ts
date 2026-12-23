@@ -8,7 +8,7 @@ import { initLoading } from './loading.svelte';
 import { applyMigrations } from './migrations.svelte';
 import { initURLSubscription, updateCodeStore, verifyState } from './state.svelte';
 import { getAnalyticsSafeUrl, initAnalytics, plausible } from './stats';
-import { getColorModeParam } from './colorModeParam';
+import { getDarkModeParam } from './darkModeParam';
 
 export const getDomain = (url?: string): string => {
   if (!url) return '';
@@ -82,7 +82,7 @@ const buildUtmParams = ({
     utm_campaign: utmCampaign,
     utm_medium: utmMedium,
     utm_source: C.utmSource,
-    ...getColorModeParam()
+    ...getDarkModeParam()
   });
 
 export const getCheckoutUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
