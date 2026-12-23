@@ -24,6 +24,22 @@ test.describe('Site Loads', () => {
     await expect(page).toHaveURL(/.*\/edit#pako:eNp/);
   });
 
+  test('should choose another example from the menu on a sample', async ({ editPage, page }) => {
+    await editPage.toggleSampleDiagrams();
+    const sequence = page.getByRole('button', { exact: true, name: 'Sequence' });
+    await sequence.click();
+    await expect(sequence).toHaveAttribute('aria-current', 'true');
+
+    const payment = page.getByRole('button', { name: 'Online Payment Flow' });
+    await payment.click();
+    await expect(payment).toBeHidden();
+    await editPage.checkTextInView('Payment Service');
+
+    // Reopening the menu keeps the chosen example.
+    await sequence.click();
+    await expect(payment).toHaveAttribute('aria-current', 'true');
+  });
+
   test('should load sample diagrams when clicked', async ({ editPage }) => {
     await editPage.toggleSampleDiagrams();
     await editPage.loadSampleDiagram('Pie');
