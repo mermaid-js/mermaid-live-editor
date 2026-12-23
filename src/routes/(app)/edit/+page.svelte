@@ -5,6 +5,7 @@
   import DiagramDocButton from '#lib/components/DiagramDocumentationButton.svelte';
   import Editor from '#lib/components/Editor.svelte';
   import EnhancedEditsButton from '#lib/components/EnhancedEditsButton.svelte';
+  import ExportMenu from '#lib/components/ExportMenu.svelte';
   import History from '#lib/components/History/History.svelte';
   import { startAutoSave } from '#lib/components/History/historyState.svelte.js';
   import McWrapper from '#lib/components/McWrapper.svelte';
@@ -194,7 +195,9 @@
           </div>
         </Resizable.Pane>
         <Resizable.Handle class="mr-1 hidden opacity-0 sm:block" />
-        <Resizable.Pane minSize={15} class="relative flex h-full flex-1 flex-col overflow-hidden">
+        <Resizable.Pane
+          minSize={15}
+          class="@container relative flex h-full flex-1 flex-col overflow-hidden">
           <DiagramContextMenu {panZoomState}>
             <View
               onDiagram={(code, svg) => {
@@ -209,7 +212,11 @@
               bind:sourceLink={sourceLink.enabled.value}
               {isMobile}
               {panZoomState}
-              {livePreviewHref} />
+              {livePreviewHref}>
+              {#snippet exportMenu()}
+                <ExportMenu />
+              {/snippet}
+            </PanZoomToolbar>
           </div>
           <div class="absolute right-0 bottom-0">
             {#if v13.variant === 'peek'}

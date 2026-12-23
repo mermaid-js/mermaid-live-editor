@@ -30,6 +30,7 @@ export const TID = {
   embedSnippet: 'embed-snippet',
   embedToolbar: 'embed-toolbar',
   errorContainer: 'error-container',
+  exportMenuTrigger: 'export-menu-trigger',
   livePreviewButton: 'live-preview-button',
   mainMenuButton: 'main-menu-button',
   menuOpenFile: 'menu-open-file',
