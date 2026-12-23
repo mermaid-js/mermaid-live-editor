@@ -62,7 +62,7 @@
           rel="noopener"
           class="font-bold text-[#E0095F] underline underline-offset-2"
           onclick={() => v13.trackClick()}>
-          Swim over and weigh in →
+          {v13.cta} →
         </a>
         <span
           class="absolute right-3.5 -bottom-[7px] size-3 rotate-45 border-r border-b bg-background"
