@@ -75,7 +75,7 @@ export const getSampleDiagrams = (): Record<string, SampleExample[]> => {
       (a, b) => Number(b.isDefault ?? false) - Number(a.isDefault ?? false)
     );
   }
-  // @mermaid-js/examples 13.0.0 omits Swimlane; ??= yields once a newer catalog ships it.
+  // @mermaid-js/examples 13.0.0 omits Swimlane and ZenUML; ??= yields once a newer catalog ships them.
   samples.Swimlane ??= [
     {
       code: `swimlane-beta LR
@@ -90,6 +90,35 @@ export const getSampleDiagrams = (): Record<string, SampleExample[]> => {
   Order --> Pack --> Ship --> Receive`,
       isDefault: true,
       title: 'Order fulfillment'
+    }
+  ];
+  samples.ZenUML ??= [
+    {
+      code: `zenuml
+    title Order Service
+    @Actor Client #FFEBE6
+    @Boundary OrderController #0747A6
+    @EC2 <<BFF>> OrderService #E3FCEF
+    group BusinessService {
+      @Lambda PurchaseService
+      @AzureFunction InvoiceService
+    }
+
+    @Starter(Client)
+    // \`POST /orders\`
+    OrderController.post(payload) {
+      OrderService.create(payload) {
+        order = new Order(payload)
+        if(order != null) {
+          par {
+            PurchaseService.createPO(order)
+            InvoiceService.createInvoice(order)
+          }
+        }
+      }
+    }`,
+      isDefault: true,
+      title: 'Order Service'
     }
   ];
   return samples;

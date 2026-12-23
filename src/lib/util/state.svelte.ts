@@ -249,10 +249,13 @@ export const validatedState = {
 const urlsCurrent = $derived.by(() => {
   const { code, serialized } = validatedCurrent;
   const { krokiRendererUrl, rendererUrl } = env;
+  // The address bar can lag behind the diagram while its hash update is debounced.
+  const edit = `${window.location.origin}${resolve('edit')}#${serialized}`;
   const png = rendererUrl ? `${rendererUrl}/img/${serialized}?type=png` : '';
   return {
+    edit,
     kroki: krokiRendererUrl ? `${krokiRendererUrl}/mermaid/svg/${pakoSerde.serialize(code)}` : '',
-    mdCode: png ? `[![](${png})](${window.location.href})` : '',
+    mdCode: png ? `[![](${png})](${edit})` : '',
     mermaidChart: ({
       medium,
       campaign
