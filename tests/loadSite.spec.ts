@@ -1,3 +1,5 @@
+import type { State } from '#lib/types.js';
+import assert from 'node:assert';
 import { expect, test } from './test';
 
 test.describe('Site Loads', () => {
@@ -20,6 +22,23 @@ test.describe('Site Loads', () => {
       '/#/edit/eyJjb2RlIjoiZ3JhcGggVERcbiAgICBBW0NocmlzdG1hc10gLS0-fEdldCBtb25leXwgQihHbyBzaG9wcGluZylcbiAgICBCIC0tPiBDe0xldCBtZSB0aGlua31cbiAgICBDIC0tPnxPbmV8IERbTGFwdG9wXVxuICAgIEMgLS0-fFR3b3wgRVtpUGhvbmVdXG4gICAgQyAtLT58VGhyZWV8IEZbZmE6ZmEtY2FyIENhcl0iLCJtZXJtYWlkIjp7InRoZW1lIjoiZGVmYXVsdCJ9LCJ1cGRhdGVFZGl0b3IiOmZhbHNlfQ'
     );
     await expect(page).toHaveURL(/.*\/edit#pako:eNp/);
+  });
+
+  test('should choose another example from the menu on a sample', async ({ editPage, page }) => {
+    await editPage.toggleSampleDiagrams();
+    const sequence = page.getByRole('button', { exact: true, name: 'Sequence' });
+    await sequence.click();
+    await expect(sequence).toHaveAttribute('aria-expanded', 'true');
+    await expect(sequence).not.toHaveAttribute('aria-current');
+
+    const payment = page.getByRole('button', { name: 'Online Payment Flow' });
+    await payment.click();
+    await expect(payment).toBeHidden();
+    await editPage.checkTextInView('Payment Service');
+
+    // Reopening the menu keeps the chosen example.
+    await sequence.click();
+    await expect(payment).toHaveAttribute('aria-current', 'true');
   });
 
   test('should load sample diagrams when clicked', async ({ editPage }) => {
@@ -67,10 +86,83 @@ test.describe('Site Loads', () => {
     });
   });
 
+  test('should prompt user to scrub unsafe config', async ({ editPage, page }) => {
+    let dialogAccepted = false;
+    page.on('dialog', async (dialog) => {
+      expect(dialog.type()).toBe('confirm');
+      expect(dialog.message()).toContain('from the config for safety');
+      await dialog.accept();
+      dialogAccepted = true;
+    });
+    await editPage.start(
+      `/edit?${new URLSearchParams({
+        code: `data:application/vnd.mermaid,${encodeURIComponent('flowchart TD\nHello-->World')}`,
+        config: `data:application/json,${encodeURIComponent(
+          JSON.stringify({
+            someOtherSetting: 'Test value',
+            securityLevel: 'loose',
+            secure: [],
+            themeVariables: {
+              nodeBorder: '</style></svg><script>alert("XSS")</script>'
+            }
+          })
+        )}`
+      }).toString()}`
+    );
+    await editPage.checkTextInView('Hello');
+    await expect.poll(() => dialogAccepted).toBeTruthy();
+    const codeStore = await page.evaluate(() => localStorage.getItem('codeStore'));
+    assert(codeStore);
+    const parsedStore = JSON.parse(codeStore) as State;
+    const parsedConfig = JSON.parse(parsedStore.mermaid) as Record<string, unknown>;
+    expect(parsedConfig).toEqual({
+      someOtherSetting: 'Test value',
+      // The editor fills in mermaid's default theme.
+      theme: 'default',
+      themeVariables: {}
+    });
+    // should scrub unsafe securityLevel but keep other settings
+    expect(parsedConfig.securityLevel).toBeUndefined();
+    expect(parsedConfig.secure).toBeUndefined();
+  });
+
+  test('should load a pasted link in place and prompt once for its unsafe config', async ({
+    editPage,
+    page
+  }) => {
+    await editPage.start('/edit');
+    const dialogs: string[] = [];
+    page.on('dialog', async (dialog) => {
+      dialogs.push(dialog.message());
+      await dialog.accept();
+    });
+    const state = {
+      code: 'flowchart TD\n  Pasted-->Link',
+      mermaid: JSON.stringify({ securityLevel: 'loose', someOtherSetting: 'Test value' })
+    };
+    await page.evaluate(
+      (hash) => {
+        window.location.hash = hash;
+      },
+      `base64:${Buffer.from(JSON.stringify(state)).toString('base64')}`
+    );
+    await editPage.checkTextInView('Pasted');
+    expect(dialogs).toHaveLength(1);
+    expect(dialogs[0]).toContain('"securityLevel"');
+    const codeStore = await page.evaluate(() => localStorage.getItem('codeStore'));
+    assert(codeStore);
+    const parsedConfig = JSON.parse((JSON.parse(codeStore) as State).mermaid) as Record<
+      string,
+      unknown
+    >;
+    expect(parsedConfig.securityLevel).toBeUndefined();
+    expect(parsedConfig.someOtherSetting).toBe('Test value');
+  });
+
   test('should show troubleshooting steps if loading fails', async ({ editPage, page }) => {
     await editPage.start('/#/edit/eyJjb2RlIjoiZ3JhcGggVERcbiAg');
     await page.reload({ waitUntil: 'networkidle' });
-    await editPage.checkTextInView('Please Click here to Raise an issue in github.');
+    await expect(editPage.view.getByRole('link', { name: /Raise an issue/ })).toBeVisible();
   });
 });
 

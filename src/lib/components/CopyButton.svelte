@@ -1,19 +1,25 @@
 <script lang="ts">
-  import { Button } from '$/components/ui/button';
-  import { notify } from '$/util/notify';
+  import { Button, type ButtonVariant } from '#lib/components/ui/button/index.js';
+  import { notify } from '#lib/util/notify.js';
   import { scale } from 'svelte/transition';
   import CheckIcon from '~icons/material-symbols/check-rounded';
   import CopyIcon from '~icons/material-symbols/content-copy-outline-rounded';
 
   let {
     onclick,
-    label = 'Copy'
-  }: { onclick: (event?: Event) => Promise<unknown>; label?: string } = $props();
+    label = 'Copy',
+    variant
+  }: {
+    onclick: (event?: Event) => Promise<unknown>;
+    label?: string;
+    variant?: ButtonVariant;
+  } = $props();
 
   let showCheckIcon = $state(false);
 </script>
 
 <Button
+  {variant}
   onclick={async (event) => {
     try {
       showCheckIcon = true;

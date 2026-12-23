@@ -28,6 +28,8 @@ If you want to speed up the progress for mermaid-live-editor, join the Discord c
 docker run --platform linux/amd64 --publish 8000:8080 ghcr.io/mermaid-js/mermaid-live-editor
 ```
 
+The published docker image is built using our default environment variables. You cannot override them when running the image. If you need to customize them, you will need to build the image yourself.
+
 ### To configure renderer URL
 
 When building set the MERMAID_RENDERER_URL build argument to the rendering
@@ -100,7 +102,7 @@ https://docs.github.com/en/get-started/quickstart/fork-a-repo
 ## Requirements
 
 - [Node.js](https://nodejs.org/en/) current LTS version
-- [pnpm](https://pnpm.io/) package manager. Install with `corepack enable pnpm`
+- [pnpm](https://pnpm.io/) package manager. Install with `npm install -g corepack && corepack enable pnpm` (Node 25+ no longer bundles corepack)
 
 ## Development
 
@@ -114,6 +116,7 @@ This app is created with Svelte Kit.
 ## Release
 
 When a PR is created targeting master, it will be built and deployed by Netlify.
+
 The URL will be indicated in a Comment in the PR.
 
 Once the PR is merged, it will automatically be released.

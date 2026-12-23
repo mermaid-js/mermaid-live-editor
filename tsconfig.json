@@ -12,7 +12,9 @@
     "resolveJsonModule": true,
     "allowSyntheticDefaultImports": true,
     "strictNullChecks": true,
-    "types": ["vitest/importMeta", "@playwright/test"]
+    "skipLibCheck": true,
+    "types": ["$app/types", "vitest/importMeta", "@playwright/test"]
   },
-  "extends": "./.svelte-kit/tsconfig.json"
+  "extends": "$app/tsconfig",
+  "exclude": ["static/embed.js"]
 }

@@ -8,7 +8,6 @@ import { defineConfig } from 'eslint/config';
 import globals from 'globals';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript-eslint';
-import svelteConfig from './svelte.config.js';
 
 const gitignorePath = fileURLToPath(new URL('./.gitignore', import.meta.url));
 
@@ -54,12 +53,13 @@ export default defineConfig(
       parserOptions: {
         projectService: true,
         extraFileExtensions: ['.svelte'],
-        parser: ts.parser,
-        svelteConfig
+        parser: ts.parser
       }
     },
     rules: {
-      'svelte/no-unused-props': 'off'
+      'svelte/no-unused-props': 'off',
+      // Every dynamic href in the app is an external URL; internal routes are built with resolve().
+      'svelte/no-navigation-without-resolve': ['error', { ignoreLinks: true }]
     }
   },
   {

@@ -1,11 +1,14 @@
-import { C } from '$/constants';
-import { env } from './env';
-import { loadDataFromUrl } from './fileLoaders/loader';
-import { initLoading } from './loading';
-import { isOnMermaidAI } from './migration/domainMigration';
-import { applyMigrations } from './migrations';
-import { initURLSubscription, loadState, updateCodeStore, verifyState } from './state';
+import { setLoaderEntries } from '#lib/components/History/historyState.svelte.js';
+import { C } from '#lib/constants.js';
+import type { State } from '#lib/types.js';
+import { MCBaseURL } from './env';
+import { ingestHash, ingestLocation, type IngestAdapters } from './fileLoaders/ingest';
+import { deserializeState, formatJSON } from './serde';
+import { initLoading } from './loading.svelte';
+import { applyMigrations } from './migrations.svelte';
+import { initURLSubscription, updateCodeStore, verifyState } from './state.svelte';
 import { getAnalyticsSafeUrl, initAnalytics, plausible } from './stats';
+import { getDarkModeParam } from './darkModeParam';
 
 export const getDomain = (url?: string): string => {
   if (!url) return '';
@@ -13,21 +16,51 @@ export const getDomain = (url?: string): string => {
   return domain;
 };
 
-export const loadStateFromURL = (): void => {
-  loadState(window.location.hash.slice(1));
+export const fetchText = async (url: string): Promise<string> => {
+  const res = await fetch(url);
+  if (!res.ok) {
+    throw new Error(`Fetching ${url} failed: ${res.status} ${res.statusText}`);
+  }
+  return res.text();
 };
 
-export const syncDiagram = (): void => {
-  updateCodeStore({
-    updateDiagram: true
-  });
+export const browserIngestAdapters: IngestAdapters = {
+  confirm: (message) => window.confirm(message),
+  fetchText
+};
+
+const applyIncoming = (state: Partial<State> | undefined): void => {
+  updateCodeStore(state ?? {});
+};
+
+/** Loads the diagram in the URL hash, e.g. after the user edits or pastes a new link. */
+export const loadHashChange = (): void => {
+  const state = ingestHash(window.location.hash, browserIngestAdapters);
+  if (state) {
+    applyIncoming(state);
+  }
+};
+
+/**
+ * Loads a serialized state from a trusted same-origin source (the live preview
+ * channel) without the unsafe-config prompt: the editor already sanitized it.
+ */
+export const loadTrustedState = (serialized: string): void => {
+  try {
+    applyIncoming(deserializeState(serialized));
+  } catch (error) {
+    console.error('Live preview state could not be decoded', error);
+  }
 };
 
 export const initHandler = async (): Promise<void> => {
   applyMigrations();
-  loadStateFromURL();
-  await initLoading('Loading Gist...', loadDataFromUrl().catch(console.error));
-  syncDiagram();
+  const { state, revisions } = await initLoading(
+    'Loading diagram...',
+    ingestLocation(window.location, browserIngestAdapters)
+  );
+  setLoaderEntries(revisions);
+  applyIncoming(state);
   initURLSubscription();
   await initAnalytics();
   plausible?.trackPageview({
@@ -36,47 +69,49 @@ export const initHandler = async (): Promise<void> => {
   verifyState();
 };
 
-export const isMac = navigator.platform.toUpperCase().includes('MAC');
-export const cmdKey = isMac ? 'Cmd' : 'Ctrl';
-export const MCBaseURL = env.isEnabledMermaidChartLinks
-  ? 'https://mermaid.ai' // 'http://localhost:5174'
-  : 'https://example.com';
+export { formatJSON, MCBaseURL };
 
-export const getCheckoutUrl = ({
+const buildUtmParams = ({
   utmCampaign,
   utmMedium
 }: {
   utmCampaign: string;
   utmMedium: string;
-}): string => {
-  const params = new URLSearchParams({
-    coupon: 'arDfyFT8',
-    tier: 'plus',
-    utm_campaign: utmCampaign,
+}): URLSearchParams =>
+  new URLSearchParams({
+    utm_source: C.utmSource,
     utm_medium: utmMedium,
-    utm_source: getUTMSource()
+    utm_campaign: utmCampaign,
+    ...getDarkModeParam()
   });
-  return `${MCBaseURL}/app/user/billing/checkout?${params.toString()}`;
+
+export const getSignUpUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
+  return `${MCBaseURL}/app/sign-up?${buildUtmParams(utm).toString()}`;
 };
 
-let count = 0;
-export const errorDebug = (limit = 1000) => {
-  count += 1;
-  if (count > limit) {
-    console.log(count, limit);
-    // eslint-disable-next-line no-debugger
-    debugger;
-  }
+// Signs up, then lands in Mermaid Flow's cold start (mermaid.ai's own Flow sign-up link).
+export const getFlowSignUpUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
+  const params = buildUtmParams(utm);
+  params.set('redirect', '/flow/new');
+  return `${MCBaseURL}/app/sign-up?${params.toString()}`;
 };
 
-export const formatJSON = (data: unknown): string => JSON.stringify(data, undefined, 2);
-export const fetchJSON = async <T>(url: string): Promise<T> => {
-  const res = await fetch(url);
-  return res.json() as T;
+// Opens the diagram editor's cold start; mermaid.ai sends signed-out visitors through sign-in first.
+export const getDiagramEditorUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
+  const params = buildUtmParams(utm);
+  // mermaid.ai only shows the cold start for an onboarding entry point.
+  params.set('entryPoint', 'onboarding');
+  return `${MCBaseURL}/app/diagrams/new?${params.toString()}`;
 };
-export const fetchText = async (url: string): Promise<string> => {
-  const res = await fetch(url);
-  return res.text();
+
+export const getContactSalesUrl = (): string => {
+  const params = new URLSearchParams({
+    contactSubject: 'contactSales',
+    utm_campaign: 'contact_sales',
+    utm_medium: 'button',
+    utm_source: C.utmSource
+  });
+  return `${MCBaseURL}/contact-us?${params.toString()}`;
 };
 
 export const copyToClipboard = async (text: string) => {
@@ -109,10 +144,3 @@ function fallbackCopyToClipboard(text: string) {
     textArea.remove();
   }
 }
-
-export const getUTMSource = (): string => {
-  if (typeof window !== 'undefined' && isOnMermaidAI()) {
-    return C.aiLiveEditor;
-  }
-  return C.utmSource;
-};

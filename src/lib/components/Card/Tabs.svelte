@@ -1,7 +1,7 @@
 <script lang="ts">
-  import { Button } from '$/components/ui/button';
-  import { Separator } from '$/components/ui/separator';
-  import type { Tab } from '$lib/types';
+  import { Button } from '#lib/components/ui/button/index.js';
+  import { Separator } from '#lib/components/ui/separator/index.js';
+  import type { Tab } from '#lib/types.js';
   import { fade } from 'svelte/transition';
 
   let {
@@ -14,9 +14,8 @@
     onselect?: (tab: Tab) => void;
   } = $props();
 
-  if (!activeTabID && tabs.length > 0) {
-    activeTabID = tabs[0].id;
-  }
+  // Derive (don't mutate the prop) so the highlight tracks a bound activeTabID.
+  const effectiveTabID = $derived(activeTabID || tabs[0]?.id);
 
   const toggleTabs = (tab: Tab) => {
     return (event: Event) => {
@@ -34,7 +33,7 @@
         variant="ghost"
         class={[
           'px-2',
-          activeTabID === tab.id && 'rounded-b-none border-b-2 border-b-primary-foreground/50'
+          effectiveTabID === tab.id && 'rounded-b-none border-b-2 border-b-primary-foreground/50'
         ]}
         onclick={toggleTabs(tab)}
         onkeypress={toggleTabs(tab)}>

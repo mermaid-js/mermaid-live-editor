@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import { getContext, setContext } from 'svelte';
-  import type { ToggleVariants } from '$lib/components/ui/toggle/index.js';
+  import type { ToggleVariants } from '#lib/components/ui/toggle/index.js';
   export function setToggleGroupCtx(props: ToggleVariants) {
     setContext('toggleGroup', props);
   }
@@ -12,7 +12,7 @@
 
 <script lang="ts">
   import { ToggleGroup as ToggleGroupPrimitive } from 'bits-ui';
-  import { cn } from '$lib/utils.js';
+  import { cn } from '#lib/utils.js';
 
   let {
     ref = $bindable(null),
@@ -24,8 +24,12 @@
   }: ToggleGroupPrimitive.RootProps & ToggleVariants = $props();
 
   setToggleGroupCtx({
-    variant,
-    size
+    get variant() {
+      return variant;
+    },
+    get size() {
+      return size;
+    }
   });
 </script>
 
