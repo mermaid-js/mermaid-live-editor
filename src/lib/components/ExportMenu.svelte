@@ -94,9 +94,12 @@
       variant: 'ghost',
       size: 'sm',
       class:
-        'rounded-l-none px-2.5 data-[state=open]:bg-primary data-[state=open]:text-primary-foreground sm:px-3 [&_svg]:size-4'
+        'gap-1.5 px-2 hover:bg-muted data-[state=open]:bg-muted data-[state=open]:text-primary-foreground sm:px-2.5 [&_svg]:size-4'
     })}>
     <DownloadIcon /> <span class="hidden sm:inline">Export</span>
+    <Chevron
+      aria-hidden="true"
+      class={cn('-mx-1 hidden sm:block', open ? '-rotate-90' : 'rotate-90')} />
   </Popover.Trigger>
   <Popover.Content align="end" sideOffset={8} collisionPadding={8} class={menuPopoverClass}>
     <h3 class={menuHeadingClass}>{downloads.heading}</h3>

@@ -199,9 +199,8 @@
         <HistoryIcon />
       </Toggle>
     {/if}
-    <div class="flex items-center justify-self-end rounded-lg border border-input shadow-sm">
+    <div class="flex items-center gap-1 justify-self-end sm:gap-2">
       <Share />
-      <span class="h-4 border-l"></span>
       <ExportMenu />
     </div>
     {#if !isMobile && env.isEnabledMermaidChartLinks}

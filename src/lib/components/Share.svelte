@@ -89,7 +89,7 @@
     class={buttonVariants({
       variant: 'ghost',
       size: 'sm',
-      class: 'rounded-r-none px-2.5 sm:px-3 [&_svg]:size-4'
+      class: 'gap-1.5 px-2 hover:bg-muted data-[state=open]:bg-muted sm:px-2.5 [&_svg]:size-4'
     })}>
     <ShareIcon /> <span class="hidden sm:inline">Share</span>
   </Dialog.Trigger>
