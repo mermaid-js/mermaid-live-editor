@@ -95,22 +95,115 @@ base.describe('Embed page', () => {
     );
     await expect(page.locator('#embed-view')).toContainText('HashCode');
   });
+
+  base('toggles collapsible JSON rows interactively in /embed', async ({ page }) => {
+    failOnDialog(page);
+    const jsonDiagram = 'json\n{"user": {"name": "Ada", "role": "Engineer"}}';
+    await page.goto(`/embed#code:${encodeURIComponent(jsonDiagram)}`);
+    await expect(page.locator('#embed-view')).toContainText('Engineer');
+    await page.locator('#embed-container svg g.json-row[data-id="user"]').click();
+    await expect(page.locator('#embed-view')).not.toContainText('Engineer');
+  });
 });
 
-editorTest.describe('Share dialog embed section', () => {
-  editorTest('should only offer the live editor link and the embed', async ({ editPage, page }) => {
+editorTest.describe('Share dialog', () => {
+  editorTest(
+    'offers a snapshot and opens the same diagram in Mermaid.ai for live sharing',
+    async ({ editPage, page }) => {
+      void editPage;
+      await page.getByRole('button', { name: 'Share' }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByRole('heading', { name: 'Snapshot link' })).toBeVisible();
+      const snapshot = dialog.getByRole('textbox', { name: 'Snapshot link' });
+      // The address bar update is debounced while the diagram settles.
+      await expect.poll(async () => (await snapshot.inputValue()) === page.url()).toBe(true);
+      await expect(dialog.getByRole('button', { name: 'Copy link' })).toBeVisible();
+      const liveLink = dialog.getByRole('link', { name: 'Save to Mermaid.ai' });
+      await expect(liveLink).toHaveAttribute('target', '_blank');
+      const url = new URL(await liveLink.evaluate((link: HTMLAnchorElement) => link.href));
+      expect(url.origin + url.pathname).toBe('https://mermaid.ai/app/plugin/save');
+      expect(url.searchParams.get('state')).toBe(new URL(page.url()).hash.slice(1));
+      expect(url.searchParams.get('utm_campaign')).toBe('share_live');
+      await expect(page.getByTestId(TID.embedSnippet)).toBeHidden();
+      // The Mermaid Chart Playground is retired and must not be offered any more.
+      await expect(dialog).not.toContainText('Playground');
+    }
+  );
+
+  editorTest(
+    'keeps snapshot sharing available for unsupported diagram types',
+    async ({ editPage, page }) => {
+      await editPage.toggleSampleDiagrams();
+      await editPage.loadSampleDiagram('ZenUML');
+      await editPage.checkInEditor('OrderController');
+      await page.getByRole('button', { name: 'Share' }).click();
+      const dialog = page.getByRole('dialog');
+      await expect(dialog.getByRole('button', { name: 'Copy link' })).toBeVisible();
+      await expect(dialog.getByRole('link', { name: 'Save to Mermaid.ai' })).toHaveCount(0);
+    }
+  );
+
+  editorTest('tracks each Mermaid.ai share click once', async ({ editPage, page, context }) => {
     void editPage;
+    await context.route('https://mermaid.ai/**', (route) => route.fulfill({ status: 204 }));
+    const clicks: string[] = [];
+    page.on('console', (message) => {
+      if (message.text().startsWith('[plausible] mermaidChartClick')) clicks.push(message.text());
+    });
+
     await page.getByRole('button', { name: 'Share' }).click();
-    const dialog = page.getByRole('dialog');
-    await expect(dialog.getByRole('heading', { name: 'Mermaid Live Editor' })).toBeVisible();
-    await expect(dialog.getByRole('heading', { name: 'Embed' })).toBeVisible();
-    // The Mermaid Chart Playground is retired and must not be offered any more.
-    await expect(dialog).not.toContainText('Playground');
+    const link = page.getByRole('dialog').getByRole('link', { name: 'Save to Mermaid.ai' });
+    await expect(link).toBeVisible();
+    expect(clicks).toHaveLength(0);
+    await link.click();
+    await expect.poll(() => clicks).toHaveLength(1);
+    await link.click({ button: 'middle' });
+    await expect.poll(() => clicks).toHaveLength(2);
+    for (const click of clicks) {
+      expect(click).toContain('shareLive');
+      expect(click).not.toContain('pako:');
+    }
   });
+
+  editorTest(
+    'updates the embed preview and keeps settings when switching views',
+    async ({ editPage, page }) => {
+      void editPage;
+      await page.getByRole('button', { name: 'Share' }).click();
+      const dialog = page.getByRole('dialog');
+      const embed = dialog.getByRole('button', { name: 'Embed', exact: true });
+      await embed.click();
+      const back = dialog.getByRole('button', { name: 'Back to sharing' });
+      await expect(back).toBeFocused();
+      await expect(dialog.getByRole('heading', { name: 'Embed diagram' })).toBeVisible();
+      await dialog.getByLabel('Theme').selectOption('forest');
+      await dialog.getByLabel('Width').fill('85%');
+      await dialog.getByLabel('Height').fill('360');
+      await dialog.getByRole('switch', { name: 'Show grid' }).click();
+      await dialog.getByRole('switch', { name: 'Show controls' }).click();
+      const preview = dialog.getByTestId(TID.embedPreview);
+      await expect(preview).toHaveAttribute('src', /theme=forest.*controls=0.*grid=0/);
+      await expect(preview.contentFrame().locator('#embed-container svg')).toBeVisible();
+      const snippet = dialog.getByTestId(TID.embedSnippet);
+      await expect(snippet).toHaveValue(
+        /theme=forest.*controls=0.*grid=0.*width="85%" height="360"/
+      );
+      await dialog.getByRole('button', { name: 'Copy code' }).click();
+      await expect
+        .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+        .toBe(await snippet.inputValue());
+      await back.click();
+      await expect(embed).toBeFocused();
+      await expect(preview).toHaveCount(0);
+      await embed.click();
+      await expect(dialog.getByLabel('Height')).toHaveValue('360');
+    }
+  );
 
   editorTest('should offer iframe and web component snippets', async ({ editPage, page }) => {
     void editPage;
     await page.getByRole('button', { name: 'Share' }).click();
+    await page.getByRole('button', { name: 'Embed', exact: true }).click();
     const snippet = page.getByTestId(TID.embedSnippet);
     await expect(snippet).toBeVisible();
     await expect(snippet).toHaveValue(/\/embed\?.*#pako:/);

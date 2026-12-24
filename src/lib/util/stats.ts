@@ -103,6 +103,7 @@ const delaysPerEvent = {
   copyClipboard: defaultDelay,
   copyMarkdown: defaultDelay,
   download: defaultDelay,
+  exportMenu: defaultDelay,
   history: defaultDelay,
   loadFile: defaultDelay,
   loadGist: defaultDelay,

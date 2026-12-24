@@ -102,7 +102,7 @@ https://docs.github.com/en/get-started/quickstart/fork-a-repo
 ## Requirements
 
 - [Node.js](https://nodejs.org/en/) current LTS version
-- [pnpm](https://pnpm.io/) package manager. Install with `corepack enable pnpm`
+- [pnpm](https://pnpm.io/) package manager. Install with `npm install -g corepack && corepack enable pnpm` (Node 25+ no longer bundles corepack)
 
 ## Development
 
@@ -116,6 +116,7 @@ This app is created with Svelte Kit.
 ## Release
 
 When a PR is created targeting master, it will be built and deployed by Netlify.
+
 The URL will be indicated in a Comment in the PR.
 
 Once the PR is merged, it will automatically be released.

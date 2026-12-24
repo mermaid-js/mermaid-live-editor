@@ -1,7 +1,6 @@
 import { TID } from '#lib/constants.ts';
 import { readFileSync } from 'node:fs';
 import { expect, test } from './test';
-import { verifyFileSizeGreaterThan } from './utils';
 
 test.describe('Diagram context menu', () => {
   test.beforeEach(async ({ editPage }) => {
@@ -32,10 +31,9 @@ test.describe('Diagram context menu', () => {
       .toContain('image/png');
   });
 
-  test('downloads svg', async ({ page }) => {
-    const download = verifyFileSizeGreaterThan(page, 'diagram', 'svg', 10_000);
-    await page.getByTestId(TID.contextMenuDownloadSVG).click();
-    await download;
+  test('downloads svg', async ({ editPage, page }) => {
+    const text = await editPage.downloadSVG(page.getByTestId(TID.contextMenuDownloadSVG));
+    expect(text).toContain('Christmas');
   });
 
   test('downloads mmd', async ({ page }) => {

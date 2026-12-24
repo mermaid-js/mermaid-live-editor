@@ -1,19 +1,17 @@
 import { describe, expect, it } from 'vitest';
-import { darkVariantOf, getDefaultTheme, getSampleDiagrams, isManagedTheme } from './mermaid';
+import {
+  darkVariantOf,
+  defaultTheme,
+  getSampleDiagrams,
+  isManagedTheme,
+  isMermaidCode,
+  parse,
+  render
+} from './mermaid';
 
-describe('getDefaultTheme', () => {
-  it.each([
-    ['flowchart-v2', 'redux-color'],
-    ['flowchart-elk', 'redux-color'],
-    ['classDiagram', 'redux-color'],
-    ['stateDiagram', 'redux-color'],
-    ['sequence', 'redux-color'],
-    ['pie', 'default'],
-    ['xychart', 'default'],
-    ['railroadAbnf', 'default'],
-    ['wardley', 'default']
-  ])('resolves %s to its config section default (%s)', (diagramType, theme) => {
-    expect(getDefaultTheme(diagramType)).toBe(theme);
+describe('defaultTheme', () => {
+  it("is mermaid's global default theme", () => {
+    expect(defaultTheme).toBe('default');
   });
 });
 
@@ -30,14 +28,23 @@ describe('darkVariantOf', () => {
 });
 
 describe('isManagedTheme', () => {
-  it('treats a missing theme and every derivable default as editor-managed', () => {
-    for (const theme of [undefined, 'default', 'dark', 'redux-color', 'redux-dark-color']) {
+  it('treats a missing theme and mermaid’s light/dark defaults as editor-managed', () => {
+    for (const theme of [undefined, 'default', 'dark']) {
       expect(isManagedTheme(theme), String(theme)).toBe(true);
     }
   });
 
-  it('treats any other theme as the user’s choice', () => {
-    for (const theme of ['forest', 'neutral', 'neo', 'base', 'redux', 42]) {
+  it('treats any other theme (including redux-color) as the user’s choice', () => {
+    for (const theme of [
+      'forest',
+      'neutral',
+      'neo',
+      'base',
+      'redux',
+      'redux-color',
+      'redux-dark-color',
+      42
+    ]) {
       expect(isManagedTheme(theme), String(theme)).toBe(false);
     }
   });
@@ -61,5 +68,47 @@ describe('getSampleDiagrams', () => {
     for (const [name, examples] of Object.entries(samples)) {
       expect(examples[0].isDefault, `${name} should have its default example first`).toBe(true);
     }
+  });
+
+  it('includes a Swimlane sample', () => {
+    expect(samples.Swimlane?.length).toBeGreaterThan(0);
+  });
+});
+
+describe('isMermaidCode', () => {
+  it('accepts valid mermaid diagram snippets', () => {
+    expect(isMermaidCode('graph LR\n  A-->B')).toBe(true);
+    expect(isMermaidCode('sequenceDiagram\n  Alice->>Bob: Hi')).toBe(true);
+    expect(isMermaidCode('zenuml\n  A->B: hi')).toBe(true);
+  });
+
+  it('rejects non-mermaid text', () => {
+    expect(isMermaidCode('')).toBe(false);
+    expect(isMermaidCode('   ')).toBe(false);
+    expect(isMermaidCode('just some text')).toBe(false);
+    expect(isMermaidCode('https://mermaid.js.org')).toBe(false);
+  });
+});
+
+describe('parse', () => {
+  it('honors per-diagram config limits such as maxTextSize', async () => {
+    const code = 'flowchart TD\n  A --> B';
+    await expect(parse(code, { maxTextSize: 5 })).rejects.toThrow(/maxTextSize/);
+    await expect(parse(code, { maxTextSize: 100 })).resolves.toMatchObject({
+      diagramType: 'flowchart-v2'
+    });
+  });
+});
+
+describe('render', () => {
+  it.each(['elk', 'tidy-tree'])('loads %s and embeds label icons', async (layout) => {
+    const { svg, warnings } = await render(
+      { layout },
+      'flowchart TD\nA[fa:fa-car Car] --> B',
+      'test'
+    );
+    expect(warnings).toEqual([]);
+    expect(svg).toContain('<svg');
+    expect(svg).not.toContain('fa:fa-car');
   });
 });

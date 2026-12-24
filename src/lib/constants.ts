@@ -7,16 +7,15 @@ export const TID = {
   contextMenuCopyImage: 'context-menu-copy-image',
   contextMenuCopyLink: 'context-menu-copy-link',
   contextMenuCopyMarkdown: 'context-menu-copy-markdown',
+  contextMenuCopySource: 'context-menu-copy-source',
   contextMenuDownloadMMD: 'context-menu-download-mmd',
   contextMenuDownloadPNG: 'context-menu-download-png',
   contextMenuDownloadSVG: 'context-menu-download-svg',
+  contextMenuFindReferences: 'context-menu-find-references',
+  contextMenuGoToSource: 'context-menu-go-to-source',
   contextMenuResetView: 'context-menu-reset-view',
-  copyMarkdown: 'copy-markdown',
   diagramContextMenuTrigger: 'diagram-context-menu-trigger',
   diagramDocumentationButton: 'diagram-documentation-button',
-  downloadMMD: 'download-MMD',
-  downloadPNG: 'download-PNG',
-  downloadSVG: 'download-SVG',
   embedEditLink: 'embed-edit-link',
   embedErrorCard: 'embed-error-card',
   embedFooter: 'embed-footer',
@@ -27,15 +26,15 @@ export const TID = {
   embedSnippet: 'embed-snippet',
   embedToolbar: 'embed-toolbar',
   errorContainer: 'error-container',
+  exportMenuTrigger: 'export-menu-trigger',
   livePreviewButton: 'live-preview-button',
   mainMenuButton: 'main-menu-button',
   menuOpenFile: 'menu-open-file',
-  openFileButton: 'open-file-button',
+  sourceLink: 'source-link',
   themeToggleButton: 'theme-toggle-button'
 } as const;
 
 export const C = {
-  aiLiveEditor: 'ai_live_editor',
   editorChooserDismissedKey: 'mermaid-editor-chooser-dismissed',
   livePreviewParam: 'live',
   livePreviewSessionKey: 'mermaid-live-preview-session',
@@ -55,7 +54,7 @@ export const MERMAID_THEMES = [
   'redux-dark-color'
 ] as const;
 
-export const MERMAID_LOOKS = ['classic', 'handDrawn', 'neo'] as const;
+export const MERMAID_LOOKS = ['classic', 'handDrawn'] as const;
 
 export const defaultState: State = {
   code: `flowchart TD
@@ -69,6 +68,5 @@ export const defaultState: State = {
   // Empty on purpose: mermaid picks its own theme, look and layout per diagram type.
   mermaid: '{}',
   panZoom: true,
-  rough: false,
-  updateDiagram: true
+  rough: false
 };

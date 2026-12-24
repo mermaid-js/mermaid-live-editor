@@ -1,7 +1,7 @@
 import type { State } from '#lib/types.js';
 import Hammer from 'hammerjs';
-import type { Point } from 'mermaid/dist/types.js';
 import panzoom from 'svg-pan-zoom';
+type Point = SvgPanZoom.Point;
 type PanZoom = typeof panzoom;
 
 interface ViewportSize {
@@ -51,8 +51,11 @@ export class PanZoomState {
 
   constructor() {
     this.isPanEnabled = true;
-    this.resizeObserver = new ResizeObserver(() => {
-      this.resize();
+    this.resizeObserver = new ResizeObserver(([entry]) => {
+      // PNG export temporarily replaces the SVG. A zero-sized viewport has no invertible transform.
+      if (entry && entry.contentRect.width > 0 && entry.contentRect.height > 0) {
+        this.resize();
+      }
     });
   }
 
@@ -152,10 +155,6 @@ export class PanZoomState {
     } else {
       this.pzoom.disableZoom();
       this.pzoom.disablePan();
-    }
-
-    if (pan === undefined && zoom === undefined) {
-      this.reset();
     }
   }
 

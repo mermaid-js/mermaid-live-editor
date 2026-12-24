@@ -36,21 +36,20 @@ beforeEach(() => {
 });
 
 describe('stateKey', () => {
-  it('ignores volatile and view-only fields, keying only on code + config', () => {
+  it('ignores view-only fields, keying only on code + config', () => {
     const a = {
       ...defaultState,
       code: 'graph TD\n A-->B',
-      panZoom: true,
-      renderCount: 1,
-      updateDiagram: true
+      grid: true,
+      panZoom: true
     };
     const b = {
       ...defaultState,
       code: 'graph TD\n A-->B',
+      grid: false,
       pan: { x: 5, y: 5 },
       panZoom: false,
-      renderCount: 99,
-      updateDiagram: false
+      zoom: 2
     };
     expect(stateKey(a)).toBe(stateKey(b));
   });
@@ -82,17 +81,15 @@ describe('addManualEntry', () => {
     expect(entriesFor('manual')).toHaveLength(1);
   });
 
-  it('treats states differing only in volatile/view fields as duplicates', () => {
-    expect(addManualEntry({ ...defaultState, code: 'graph TD\n A-->B', renderCount: 1 })).toBe(
-      true
-    );
+  it('treats states differing only in view-only fields as duplicates', () => {
+    expect(addManualEntry({ ...defaultState, code: 'graph TD\n A-->B', grid: true })).toBe(true);
     expect(
       addManualEntry({
         ...defaultState,
         code: 'graph TD\n A-->B',
-        panZoom: false,
-        renderCount: 2,
-        updateDiagram: true
+        grid: false,
+        pan: { x: 1, y: 2 },
+        panZoom: false
       })
     ).toBe(false);
     expect(entriesFor('manual')).toHaveLength(1);

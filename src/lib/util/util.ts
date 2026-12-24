@@ -3,12 +3,12 @@ import { C } from '#lib/constants.js';
 import type { State } from '#lib/types.js';
 import { MCBaseURL } from './env';
 import { ingestHash, ingestLocation, type IngestAdapters } from './fileLoaders/ingest';
-import { deserializeState } from './serde';
+import { deserializeState, formatJSON } from './serde';
 import { initLoading } from './loading.svelte';
-import { isOnMermaidAI } from './migration/domainMigration';
 import { applyMigrations } from './migrations.svelte';
 import { initURLSubscription, updateCodeStore, verifyState } from './state.svelte';
 import { getAnalyticsSafeUrl, initAnalytics, plausible } from './stats';
+import { getDarkModeParam } from './darkModeParam';
 
 export const getDomain = (url?: string): string => {
   if (!url) return '';
@@ -30,7 +30,7 @@ export const browserIngestAdapters: IngestAdapters = {
 };
 
 const applyIncoming = (state: Partial<State> | undefined): void => {
-  updateCodeStore({ ...state, updateDiagram: true });
+  updateCodeStore(state ?? {});
 };
 
 /** Loads the diagram in the URL hash, e.g. after the user edits or pastes a new link. */
@@ -69,9 +69,7 @@ export const initHandler = async (): Promise<void> => {
   verifyState();
 };
 
-export const isMac = navigator.platform.toUpperCase().includes('MAC');
-export const cmdKey = isMac ? 'Cmd' : 'Ctrl';
-export { MCBaseURL };
+export { formatJSON, MCBaseURL };
 
 const buildUtmParams = ({
   utmCampaign,
@@ -81,24 +79,29 @@ const buildUtmParams = ({
   utmMedium: string;
 }): URLSearchParams =>
   new URLSearchParams({
-    utm_campaign: utmCampaign,
+    utm_source: C.utmSource,
     utm_medium: utmMedium,
-    utm_source: getUTMSource()
+    utm_campaign: utmCampaign,
+    ...getDarkModeParam()
   });
 
-export const getCheckoutUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
+export const getSignUpUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
+  return `${MCBaseURL}/app/sign-up?${buildUtmParams(utm).toString()}`;
+};
+
+// Signs up, then lands in Mermaid Flow's cold start (mermaid.ai's own Flow sign-up link).
+export const getFlowSignUpUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
   const params = buildUtmParams(utm);
-  params.set('coupon', 'arDfyFT8');
-  params.set('tier', 'plus');
-  return `${MCBaseURL}/app/user/billing/checkout?${params.toString()}`;
+  params.set('redirect', '/flow/new');
+  return `${MCBaseURL}/app/sign-up?${params.toString()}`;
 };
 
-export const getMermaidAiLiveUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
-  return `${MCBaseURL}/live?${buildUtmParams(utm).toString()}`;
-};
-
-export const getFlowProductUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
-  return `${MCBaseURL}/products/flow?${buildUtmParams(utm).toString()}`;
+// Opens the diagram editor's cold start; mermaid.ai sends signed-out visitors through sign-in first.
+export const getDiagramEditorUrl = (utm: { utmCampaign: string; utmMedium: string }): string => {
+  const params = buildUtmParams(utm);
+  // mermaid.ai only shows the cold start for an onboarding entry point.
+  params.set('entryPoint', 'onboarding');
+  return `${MCBaseURL}/app/diagrams/new?${params.toString()}`;
 };
 
 export const getContactSalesUrl = (): string => {
@@ -106,22 +109,10 @@ export const getContactSalesUrl = (): string => {
     contactSubject: 'contactSales',
     utm_campaign: 'contact_sales',
     utm_medium: 'button',
-    utm_source: getUTMSource()
+    utm_source: C.utmSource
   });
   return `${MCBaseURL}/contact-us?${params.toString()}`;
 };
-
-let count = 0;
-export const errorDebug = (limit = 1000) => {
-  count += 1;
-  if (count > limit) {
-    console.log(count, limit);
-    // eslint-disable-next-line no-debugger
-    debugger;
-  }
-};
-
-export const formatJSON = (data: unknown): string => JSON.stringify(data, undefined, 2);
 
 export const copyToClipboard = async (text: string) => {
   try {
@@ -153,10 +144,3 @@ function fallbackCopyToClipboard(text: string) {
     textArea.remove();
   }
 }
-
-export const getUTMSource = (): string => {
-  if (typeof window !== 'undefined' && isOnMermaidAI()) {
-    return C.aiLiveEditor;
-  }
-  return C.utmSource;
-};

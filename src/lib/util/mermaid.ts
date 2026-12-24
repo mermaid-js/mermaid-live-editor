@@ -1,32 +1,44 @@
+import { CORE_DEFAULTS } from '@mermaid-js/core/config';
 import { diagramData } from '@mermaid-js/examples';
-import tidyTreeLayouts from '@mermaid-js/layout-tidy-tree';
-import zenuml from '@mermaid-js/mermaid-zenuml';
+import mermaid from '@mermaid-js/mermaid-max';
 import type { MermaidConfig, RenderResult } from 'mermaid';
-import mermaid from 'mermaid';
 
-// ELK ships bundled with mermaid 12 and is registered automatically.
-mermaid.registerLayoutLoaders(tidyTreeLayouts);
-const init = mermaid.registerExternalDiagrams([zenuml]);
+// v13 embeds icons in the SVG, including exports. Load only the packs used by the diagram.
+const solid = async () => (await import('@iconify-json/fa7-solid')).icons;
+mermaid.registerIconPacks([
+  { name: 'logos', loader: async () => (await import('@iconify-json/logos')).icons },
+  {
+    name: 'material-icon-theme',
+    loader: async () => (await import('@iconify-json/material-icon-theme')).icons
+  },
+  { name: 'fa', loader: solid },
+  { name: 'fas', loader: solid },
+  { name: 'far', loader: async () => (await import('@iconify-json/fa7-regular')).icons },
+  { name: 'fab', loader: async () => (await import('@iconify-json/fa7-brands')).icons }
+]);
 
-export const render = async (
-  config: MermaidConfig,
-  code: string,
-  id: string
-): Promise<RenderResult> => {
-  await init;
+export const render = (config: MermaidConfig, code: string, id: string): Promise<RenderResult> =>
+  mermaid.render(id, code, { config });
 
-  // Should be able to call this multiple times without any issues.
-  mermaid.initialize(config);
-  return await mermaid.render(id, code);
-};
+let lastLimitsKey = '{}';
 
-export const parse = async (code: string) => {
-  return await mermaid.parse(code);
+export const parse = (code: string, config?: MermaidConfig) => {
+  const limits = (config as { limits?: unknown } | undefined)?.limits;
+  const limitsConfig = {
+    ...(limits !== undefined && { limits }),
+    ...(config?.maxEdges !== undefined && { maxEdges: config.maxEdges }),
+    ...(config?.maxTextSize !== undefined && { maxTextSize: config.maxTextSize })
+  };
+  const key = JSON.stringify(limitsConfig);
+  if (key !== lastLimitsKey) {
+    lastLimitsKey = key;
+    mermaid.initialize(limitsConfig as MermaidConfig);
+  }
+  return mermaid.parse(code);
 };
 
 /** Whether `text` starts like a known mermaid diagram (no full parse). */
-export const isMermaidCode = async (text: string): Promise<boolean> => {
-  await init;
+export const isMermaidCode = (text: string): boolean => {
   try {
     mermaid.detectType(text);
     return true;
@@ -35,43 +47,12 @@ export const isMermaidCode = async (text: string): Promise<boolean> => {
   }
 };
 
-/**
- * @see https://mermaid.js.org/config/schema-docs/config.html
- */
-export const defaultMermaidConfig = mermaid.mermaidAPI.defaultConfig ?? {};
-
-// Detector ids (what `mermaid.parse` reports as diagramType) whose config
-// section is named differently. Every other id shares its section's name, and
-// ids without a section at all (wardley, zenuml) use the global defaults.
-const CONFIG_SECTION_ALIASES: Record<string, string> = {
-  classDiagram: 'class',
-  'flowchart-elk': 'flowchart',
-  'flowchart-v2': 'flowchart',
-  railroadAbnf: 'railroad',
-  railroadEbnf: 'railroad',
-  railroadPeg: 'railroad',
-  stateDiagram: 'state',
-  xychart: 'xyChart'
+/** Warm mermaid's lazy-loaded chunk for this code's diagram type; result ignored. */
+export const prefetchDiagram = async (code: string): Promise<void> => {
+  await mermaid.parse(code, { suppressErrors: true });
 };
 
-const themeOfSection = (section: unknown): string | undefined => {
-  if (section && typeof section === 'object' && 'theme' in section) {
-    const { theme } = section as { theme?: unknown };
-    if (typeof theme === 'string') {
-      return theme;
-    }
-  }
-  return undefined;
-};
-
-const globalDefaultTheme: string = defaultMermaidConfig.theme ?? 'default';
-
-/** Mermaid's own default theme for a diagram type: its config section's, else the global one. */
-export const getDefaultTheme = (diagramType: string): string => {
-  const key = CONFIG_SECTION_ALIASES[diagramType] ?? diagramType;
-  const section = (defaultMermaidConfig as Record<string, unknown>)[key];
-  return themeOfSection(section) ?? globalDefaultTheme;
-};
+export const defaultTheme = CORE_DEFAULTS.theme ?? 'default';
 
 /** Dark counterpart of a default theme: redux themes have -dark variants, anything else uses `dark`. */
 export const darkVariantOf = (theme: string): string => {
@@ -81,18 +62,7 @@ export const darkVariantOf = (theme: string): string => {
   return theme.startsWith('redux') ? theme.replace('redux', 'redux-dark') : 'dark';
 };
 
-// Every theme the editor may set on its own: the global default, each config
-// section's default and their dark variants. Anything else is the user's choice.
-const managedThemes = new Set<string>();
-for (const theme of [
-  globalDefaultTheme,
-  ...Object.values(defaultMermaidConfig).map(themeOfSection)
-]) {
-  if (theme) {
-    managedThemes.add(theme);
-    managedThemes.add(darkVariantOf(theme));
-  }
-}
+const managedThemes = new Set([defaultTheme, darkVariantOf(defaultTheme)]);
 
 /** Whether the editor may replace this theme (a missing theme counts as managed). */
 export const isManagedTheme = (theme: unknown): boolean =>
@@ -115,5 +85,51 @@ export const getSampleDiagrams = (): Record<string, SampleExample[]> => {
       (a, b) => Number(b.isDefault ?? false) - Number(a.isDefault ?? false)
     );
   }
+  // @mermaid-js/examples 13.0.0 omits Swimlane and ZenUML; ??= yields once a newer catalog ships them.
+  samples.Swimlane ??= [
+    {
+      code: `swimlane-beta LR
+  subgraph Customer
+    Order[Place order]
+    Receive[Receive parcel]
+  end
+  subgraph Warehouse
+    Pack[Pack items]
+    Ship[Ship parcel]
+  end
+  Order --> Pack --> Ship --> Receive`,
+      isDefault: true,
+      title: 'Order fulfillment'
+    }
+  ];
+  samples.ZenUML ??= [
+    {
+      code: `zenuml
+    title Order Service
+    @Actor Client #FFEBE6
+    @Boundary OrderController #0747A6
+    @EC2 <<BFF>> OrderService #E3FCEF
+    group BusinessService {
+      @Lambda PurchaseService
+      @AzureFunction InvoiceService
+    }
+
+    @Starter(Client)
+    // \`POST /orders\`
+    OrderController.post(payload) {
+      OrderService.create(payload) {
+        order = new Order(payload)
+        if(order != null) {
+          par {
+            PurchaseService.createPO(order)
+            InvoiceService.createInvoice(order)
+          }
+        }
+      }
+    }`,
+      isDefault: true,
+      title: 'Order Service'
+    }
+  ];
   return samples;
 };

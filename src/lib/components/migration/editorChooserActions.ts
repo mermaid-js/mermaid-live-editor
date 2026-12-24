@@ -1,14 +1,13 @@
 import { logEvent, logMermaidChartClick } from '#lib/util/stats.js';
-import { getCheckoutUrl, getMermaidAiLiveUrl } from '#lib/util/util.js';
+import { getDiagramEditorUrl, getFlowSignUpUrl } from '#lib/util/util.js';
 
 const utmMedium = 'editorSelection';
-const utmCampaign = 'live_2026';
 
 export interface EditorChooserActions {
   log: (buttonClick: string) => void;
-  startTrial: (buttonClick?: string) => void;
+  openVisualEditor: (buttonClick?: string) => void;
+  tryFlow: (buttonClick?: string) => void;
   dismiss: (buttonClick: string) => void;
-  openMermaidAiLive: (buttonClick: string) => void;
 }
 
 export const createEditorChooserActions = (close: () => void): EditorChooserActions => {
@@ -16,11 +15,22 @@ export const createEditorChooserActions = (close: () => void): EditorChooserActi
     logEvent('chooseEditor', { buttonClick });
   };
 
-  const startTrial = (buttonClick = 'startTrial') => {
+  const openVisualEditor = (buttonClick = 'openVisualEditor') => {
     log(buttonClick);
     logMermaidChartClick('editorPicker');
     close();
-    window.open(getCheckoutUrl({ utmCampaign, utmMedium }), '_blank', 'noopener');
+    window.open(
+      getDiagramEditorUrl({ utmCampaign: 'visual_editor_nov26', utmMedium }),
+      '_blank',
+      'noopener'
+    );
+  };
+
+  const tryFlow = (buttonClick = 'tryFlow') => {
+    log(buttonClick);
+    logMermaidChartClick('editorPicker');
+    close();
+    window.open(getFlowSignUpUrl({ utmCampaign: 'flow_nov26', utmMedium }), '_blank', 'noopener');
   };
 
   const dismiss = (buttonClick: string) => {
@@ -28,11 +38,5 @@ export const createEditorChooserActions = (close: () => void): EditorChooserActi
     close();
   };
 
-  const openMermaidAiLive = (buttonClick: string) => {
-    log(buttonClick);
-    close();
-    window.open(getMermaidAiLiveUrl({ utmCampaign, utmMedium }), '_blank', 'noopener');
-  };
-
-  return { log, startTrial, dismiss, openMermaidAiLive };
+  return { dismiss, log, openVisualEditor, tryFlow };
 };

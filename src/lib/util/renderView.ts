@@ -19,6 +19,7 @@ export const renderAndPlaceDiagram = async ({
   code,
   config,
   container,
+  onCodeChange,
   rough,
   viewId
 }: {
@@ -26,6 +27,7 @@ export const renderAndPlaceDiagram = async ({
   config: MermaidConfig;
   /** Must have an `id` — Svg2Roughjs addresses the container by CSS selector. */
   container: HTMLDivElement;
+  onCodeChange?: (nextCode: string) => Promise<void> | void;
   rough: boolean;
   viewId: string;
 }): Promise<PlacedDiagram> => {
@@ -36,7 +38,7 @@ export const renderAndPlaceDiagram = async ({
     return { diagramType };
   }
   container.innerHTML = svg;
-  let graphDiv = document.querySelector<SVGSVGElement>(`#${viewId}`);
+  let graphDiv = container.querySelector<SVGSVGElement>(':scope > svg');
   if (!graphDiv) {
     throw new Error('graph-div not found');
   }
@@ -45,7 +47,7 @@ export const renderAndPlaceDiagram = async ({
     svg2roughjs.svg = graphDiv;
     await svg2roughjs.sketch();
     graphDiv.remove();
-    const sketch = document.querySelector<SVGSVGElement>(`${containerSelector} > svg`);
+    const sketch = container.querySelector<SVGSVGElement>(':scope > svg');
     if (!sketch) {
       throw new Error('sketch not found');
     }
@@ -61,7 +63,17 @@ export const renderAndPlaceDiagram = async ({
     graphDiv.setAttribute('height', '100%');
     graphDiv.style.maxWidth = '100%';
     if (bindFunctions) {
-      bindFunctions(graphDiv);
+      bindFunctions(
+        container,
+        onCodeChange
+          ? {
+              rerender: async (nextCode) => {
+                await onCodeChange(nextCode);
+              },
+              source: code
+            }
+          : undefined
+      );
     }
   }
   return { diagramType, graphDiv };

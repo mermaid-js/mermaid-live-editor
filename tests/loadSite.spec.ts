@@ -24,6 +24,23 @@ test.describe('Site Loads', () => {
     await expect(page).toHaveURL(/.*\/edit#pako:eNp/);
   });
 
+  test('should choose another example from the menu on a sample', async ({ editPage, page }) => {
+    await editPage.toggleSampleDiagrams();
+    const sequence = page.getByRole('button', { exact: true, name: 'Sequence' });
+    await sequence.click();
+    await expect(sequence).toHaveAttribute('aria-expanded', 'true');
+    await expect(sequence).not.toHaveAttribute('aria-current');
+
+    const payment = page.getByRole('button', { name: 'Online Payment Flow' });
+    await payment.click();
+    await expect(payment).toBeHidden();
+    await editPage.checkTextInView('Payment Service');
+
+    // Reopening the menu keeps the chosen example.
+    await sequence.click();
+    await expect(payment).toHaveAttribute('aria-current', 'true');
+  });
+
   test('should load sample diagrams when clicked', async ({ editPage }) => {
     await editPage.toggleSampleDiagrams();
     await editPage.loadSampleDiagram('Pie');
@@ -100,8 +117,8 @@ test.describe('Site Loads', () => {
     const parsedConfig = JSON.parse(parsedStore.mermaid) as Record<string, unknown>;
     expect(parsedConfig).toEqual({
       someOtherSetting: 'Test value',
-      // The editor fills in the diagram type's default theme (a flowchart here).
-      theme: 'redux-color',
+      // The editor fills in mermaid's default theme.
+      theme: 'default',
       themeVariables: {}
     });
     // should scrub unsafe securityLevel but keep other settings
@@ -145,7 +162,7 @@ test.describe('Site Loads', () => {
   test('should show troubleshooting steps if loading fails', async ({ editPage, page }) => {
     await editPage.start('/#/edit/eyJjb2RlIjoiZ3JhcGggVERcbiAg');
     await page.reload({ waitUntil: 'networkidle' });
-    await editPage.checkTextInView('Please Click here to Raise an issue in github.');
+    await expect(editPage.view.getByRole('link', { name: /Raise an issue/ })).toBeVisible();
   });
 });
 

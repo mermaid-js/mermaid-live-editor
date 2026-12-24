@@ -1,10 +1,10 @@
 <script lang="ts">
-  import Actions from '#lib/components/Actions.svelte';
   import Card from '#lib/components/Card/Card.svelte';
   import DiagramContextMenu from '#lib/components/DiagramContextMenu.svelte';
   import DiagramDocButton from '#lib/components/DiagramDocumentationButton.svelte';
   import Editor from '#lib/components/Editor.svelte';
   import EnhancedEditsButton from '#lib/components/EnhancedEditsButton.svelte';
+  import ExportMenu from '#lib/components/ExportMenu.svelte';
   import History from '#lib/components/History/History.svelte';
   import { startAutoSave } from '#lib/components/History/historyState.svelte.js';
   import McWrapper from '#lib/components/McWrapper.svelte';
@@ -20,7 +20,6 @@
   import { Button } from '#lib/components/ui/button/index.js';
   import { Separator } from '#lib/components/ui/separator/index.js';
   import * as Resizable from '#lib/components/ui/resizable/index.js';
-  import { Switch } from '#lib/components/ui/switch/index.js';
   import { Toggle } from '#lib/components/ui/toggle/index.js';
   import VersionSecurityToolbar from '#lib/components/VersionSecurityToolbar.svelte';
   import View from '#lib/components/View.svelte';
@@ -31,6 +30,7 @@
     type LivePreviewPublisher
   } from '#lib/util/livePreview.js';
   import { shouldShowEditorChooser } from '#lib/util/migration/domainMigration.js';
+  import { SourceLink, setSourceLink } from '#lib/util/sourceLink.svelte.js';
   import { PanZoomState, type NormalizedViewport } from '#lib/util/panZoom.js';
   import { env } from '#lib/util/env.js';
   import { isMermaidCode } from '#lib/util/mermaid.js';
@@ -38,10 +38,13 @@
   import { v13 } from '#lib/util/v13.svelte.js';
   import { logEvent, logMermaidChartClick } from '#lib/util/stats.js';
   import { getContactSalesUrl, initHandler } from '#lib/util/util.js';
+  import { DropdownMenu as Menu } from 'bits-ui';
   import { onMount } from 'svelte';
   import CodeIcon from '~icons/custom/code';
+  import EditIcon from '~icons/material-symbols/edit-outline-rounded';
   import HistoryIcon from '~icons/material-symbols/history';
   import GearIcon from '~icons/material-symbols/settings-outline-rounded';
+  import ViewIcon from '~icons/material-symbols/visibility-outline-rounded';
 
   const panZoomState = new PanZoomState();
   let livePreviewPublisher = $state.raw<LivePreviewPublisher>();
@@ -88,6 +91,14 @@
   let width = $state(0);
   let isMobile = $derived(width < 640);
   let isViewMode = $state(true);
+  const sourceLink = setSourceLink(
+    new SourceLink(
+      () => {
+        isViewMode = false;
+      },
+      () => isMobile
+    )
+  );
   let showEditorChooser = $state(false);
 
   onMount(async () => {
@@ -104,7 +115,7 @@
   let isHistoryOpen = $state(false);
 
   // Pasting mermaid code outside a text field (e.g. onto the diagram) replaces the diagram.
-  const pasteDiagram = async (event: ClipboardEvent) => {
+  const pasteDiagram = (event: ClipboardEvent) => {
     if (
       !(event.target instanceof Element) ||
       event.target.closest('input, textarea, [contenteditable]')
@@ -112,8 +123,8 @@
       return;
     }
     const text = event.clipboardData?.getData('text/plain') ?? '';
-    if (text.trim() && (await isMermaidCode(text))) {
-      updateCode(text, { resetPanZoom: true, updateDiagram: true });
+    if (text.trim() && isMermaidCode(text)) {
+      updateCode(text, { resetPanZoom: true });
     }
   };
 
@@ -128,46 +139,90 @@
 <svelte:document onpaste={pasteDiagram} />
 
 <div class="flex h-full flex-col overflow-hidden">
-  {#snippet mobileToggle()}
-    <div class="flex items-center gap-2">
-      Edit <Switch
-        id="editorMode"
-        class="data-[state=checked]:bg-accent"
-        bind:checked={isViewMode}
-        onclick={() => {
-          logEvent('mobileViewToggle');
-        }} /> View
-    </div>
+  {#snippet chartLink(label: string, href: string, action: 'contactSales' | 'saveDiagram')}
+    {@const isSave = action === 'saveDiagram'}
+    {@const variant = isSave ? 'accent' : 'default'}
+    <McWrapper
+      labelPrefix={isSave ? undefined : 'Opens'}
+      sharesData={isSave}
+      shouldCheckDiagramType={isSave}>
+      {#if isMobile}
+        <Menu.Item onSelect={() => logMermaidChartClick(action)}>
+          {#snippet child({ props })}
+            <Button {...props} {variant} size="sm" {href} target="_blank">
+              <MermaidChartIcon />
+              {label}
+            </Button>
+          {/snippet}
+        </Menu.Item>
+      {:else}
+        <Button
+          {variant}
+          size="sm"
+          {href}
+          target="_blank"
+          onclick={() => logMermaidChartClick(action)}>
+          <MermaidChartIcon />
+          {label}
+        </Button>
+      {/if}
+    </McWrapper>
   {/snippet}
 
-  <Navbar mobileToggle={isMobile ? mobileToggle : undefined}>
-    <Toggle bind:pressed={isHistoryOpen} size="sm" title="History" aria-label="History">
-      <HistoryIcon />
-    </Toggle>
-    <Share />
+  {#snippet chartLinks()}
+    {@render chartLink('Contact sales', getContactSalesUrl(), 'contactSales')}
+    {@render chartLink(
+      'Save diagram',
+      urls.current.mermaidChart({ medium: 'save_diagram' }).save,
+      'saveDiagram'
+    )}
+  {/snippet}
+
+  {#snippet mobileMenu()}
     {#if env.isEnabledMermaidChartLinks}
+      <div class="flex flex-wrap items-center justify-center gap-2 p-1">
+        {@render chartLinks()}
+      </div>
+    {/if}
+  {/snippet}
+
+  <Navbar mobileMenu={isMobile ? mobileMenu : undefined}>
+    {#if isMobile}
+      <div class="flex rounded-lg bg-muted p-0.5">
+        {#each ['Edit', 'View'] as mode (mode)}
+          {@const Icon = mode === 'View' ? ViewIcon : EditIcon}
+          <button
+            type="button"
+            aria-pressed={isViewMode === (mode === 'View')}
+            class="flex h-8 items-center gap-1 rounded-md px-2 text-xs font-medium text-muted-foreground aria-pressed:bg-background aria-pressed:text-foreground aria-pressed:shadow-sm"
+            onclick={() => {
+              const next = mode === 'View';
+              if (isViewMode === next) return;
+              isViewMode = next;
+              logEvent('mobileViewToggle');
+            }}>
+            <Icon class="size-4" aria-hidden="true" />
+            {mode}
+          </button>
+        {/each}
+      </div>
+    {:else}
+      <Toggle
+        bind:pressed={isHistoryOpen}
+        size="sm"
+        class="[&_svg]:size-5"
+        title="History"
+        aria-label="History">
+        <HistoryIcon />
+      </Toggle>
+    {/if}
+    <div class="flex items-center gap-1 justify-self-end sm:gap-2">
+      <Share />
+      <ExportMenu />
+    </div>
+    {#if !isMobile && env.isEnabledMermaidChartLinks}
       <Separator orientation="vertical" />
-      <McWrapper labelPrefix="Opens ">
-        <Button
-          size="sm"
-          href={getContactSalesUrl()}
-          target="_blank"
-          onclick={() => logMermaidChartClick('contactSales')}>
-          <MermaidChartIcon />
-          Contact sales
-        </Button>
-      </McWrapper>
-      <McWrapper>
-        <Button
-          variant="accent"
-          size="sm"
-          href={urls.current.mermaidChart({ medium: 'save_diagram' }).save}
-          target="_blank"
-          onclick={() => logMermaidChartClick('saveDiagram')}>
-          <MermaidChartIcon />
-          Save diagram
-        </Button>
-      </McWrapper>
+      {@render chartLinks()}
     {/if}
   </Navbar>
 
@@ -195,20 +250,30 @@
               <Editor {isMobile} />
             </Card>
 
-            <div class="group flex flex-wrap justify-between gap-4 sm:gap-6">
+            <div class="shrink-0">
               <Preset />
-              <Actions />
             </div>
           </div>
         </Resizable.Pane>
         <Resizable.Handle class="mr-1 hidden opacity-0 sm:block" />
-        <Resizable.Pane minSize={15} class="relative flex h-full flex-1 flex-col overflow-hidden">
+        <Resizable.Pane
+          minSize={15}
+          class="@container relative flex h-full flex-1 flex-col overflow-hidden">
           <DiagramContextMenu {panZoomState}>
-            <View {panZoomState} shouldShowGrid={validatedState.current.grid} />
+            <View
+              onDiagram={(code, svg) => {
+                sourceLink.diagram = svg ? { code, svg } : undefined;
+              }}
+              {panZoomState}
+              shouldShowGrid={validatedState.current.grid} />
           </DiagramContextMenu>
           <div class="absolute top-0 left-5 hidden md:block"><EnhancedEditsButton /></div>
           <div class="absolute top-0 right-0">
-            <PanZoomToolbar {panZoomState} {livePreviewHref} />
+            <PanZoomToolbar
+              bind:sourceLink={sourceLink.enabled.value}
+              {isMobile}
+              {panZoomState}
+              {livePreviewHref} />
           </div>
           <div class="absolute right-0 bottom-0">
             {#if v13.variant === 'peek'}

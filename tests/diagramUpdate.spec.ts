@@ -1,9 +1,7 @@
-import { test } from './test';
+import { expect, test } from './test';
 
 test.describe('Auto sync tests', () => {
-  test('should automatically defer rendering when complex diagrams are edited', async ({
-    editPage
-  }) => {
+  test('renders the latest edit after a burst of complex diagram changes', async ({ editPage }) => {
     test.slow(); // Complex diagram rendering can be slow under parallel load
     // Wait for the default diagram to fully render before typing
     await editPage.checkTextInView('Christmas');
@@ -18,7 +16,7 @@ A & B & C & D & E --> F & G & H & I & J & K
 A & B & C & D & E --> F & G & H & I & J & K
 A & B & C & D & E --> F & G & H & I & J & K & LongTest`
     );
-    await editPage.checkTextNotInView('LongTest');
+    // Fast cycles render immediately. The timing thresholds are covered by state.debounce.test.ts.
     await editPage.checkTextInView('LongTest');
   });
 
@@ -39,7 +37,7 @@ A & B & C & D & E --> F & G & H & I & J & K & LongTest`
     await editPage.typeInEditor('branch test', { bottom: true, newline: true });
     await editPage.checkTextNotInView('test');
     await editPage.checkInEditor('branch test');
-    await editPage.checkError('Error: Trying to checkout branch which is not yet created.');
+    await editPage.checkError('There is no branch `master` to check out yet.');
   });
 
   test('should update diagram after entire text is removed', async ({ editPage }) => {
@@ -54,7 +52,8 @@ A & B & C & D & E --> F & G & H & I & J & K & LongTest`
   test('pasting mermaid code onto the diagram replaces the code', async ({ editPage, page }) => {
     await editPage.checkTextInView('Christmas');
     await page.evaluate(() => navigator.clipboard.writeText('graph LR\n  A-->Pasted'));
-    await editPage.view.click();
+    // Click empty canvas space (clicking a shape jumps to and focuses the editor via SourceLink).
+    await editPage.view.click({ position: { x: 12, y: 120 } });
     await page.keyboard.press('ControlOrMeta+V');
     await editPage.checkTextInView('Pasted');
     await editPage.checkTextNotInView('Christmas');
@@ -64,9 +63,10 @@ A & B & C & D & E --> F & G & H & I & J & K & LongTest`
   test('pasting non-mermaid text onto the diagram is ignored', async ({ editPage, page }) => {
     await editPage.checkTextInView('Christmas');
     await page.evaluate(() => navigator.clipboard.writeText('just some text'));
-    await editPage.view.click();
+    await editPage.view.click({ position: { x: 12, y: 120 } });
     await page.keyboard.press('ControlOrMeta+V');
     await page.waitForTimeout(500);
     await editPage.checkTextInView('Christmas');
+    await expect(editPage.editor).not.toContainText('just some text');
   });
 });

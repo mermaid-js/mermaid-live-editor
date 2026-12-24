@@ -49,8 +49,8 @@ export const setMode = (next: HistoryType): void => {
   mode.value = next;
 };
 
-// Dedup key: only the fields that define the diagram, so volatile/view-only
-// fields (renderCount, pan/zoom, …) don't count as a change.
+// Dedup key: only the fields that define the diagram, so view-only
+// fields (pan/zoom, grid, …) don't count as a change.
 export const stateKey = (state: State): string =>
   JSON.stringify({ code: state.code, mermaid: state.mermaid });
 
@@ -121,7 +121,7 @@ export const clearActive = (): void => {
 };
 
 const validateEntry = (entry: HistoryEntry): boolean =>
-  Boolean(entry && entry.type && entry.state) && typeof entry.time === 'number';
+  Boolean(entry && entry.type && entry.state) && Number.isFinite(entry.time);
 
 export interface RestoreResult {
   restored: number;

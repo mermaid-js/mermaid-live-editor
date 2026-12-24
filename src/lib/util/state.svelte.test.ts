@@ -3,15 +3,18 @@ import { flushSync } from 'svelte';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearDefaultThemeConfig,
+  clearReduxThemeConfig,
   defaultState,
   inputState,
+  markRenderSettled,
   replaceInputState,
   toggleDarkTheme,
   updateCode,
   updateCodeStore,
   updateConfig,
   validatedState,
-  verifyState
+  verifyState,
+  waitForRender
 } from './state.svelte';
 
 // Runs `body` inside an effect and reports how often the effect (re-)runs.
@@ -123,68 +126,47 @@ const pie = 'pie\n  "A": 1\n  "B": 2';
 const slow = { timeout: 15_000 };
 
 describe('managed theme', () => {
-  it('derives the diagram type default once the code validates', slow, async () => {
+  it("sets mermaid's default theme once the code validates", slow, async () => {
     toggleDarkTheme(false);
     updateConfig('{}');
     updateCode(flowchart);
-    await waitForTheme('redux-color');
-    expect(readStoredState().mermaid).toBe('{\n  "theme": "redux-color"\n}');
-  });
-
-  it('follows the diagram type when the code changes', slow, async () => {
-    toggleDarkTheme(false);
-    updateConfig('{}');
-    updateCode(flowchart);
-    await waitForTheme('redux-color');
-    updateCode(pie);
     await waitForTheme('default');
+    expect(readStoredState().mermaid).toBe('{\n  "theme": "default"\n}');
   });
 
-  it('uses the redux dark variant in dark mode and switches back', slow, async () => {
+  it('uses the dark theme in dark mode and switches back', slow, async () => {
     updateConfig('{}');
     updateCode(flowchart);
-    toggleDarkTheme(true);
-    await waitForTheme('redux-dark-color');
-    toggleDarkTheme(false);
-    await waitForTheme('redux-color');
-  });
-
-  it('falls back to the dark theme for diagrams without a redux default', slow, async () => {
-    updateConfig('{}');
-    updateCode(pie);
     toggleDarkTheme(true);
     await waitForTheme('dark');
     toggleDarkTheme(false);
     await waitForTheme('default');
   });
 
-  it('replaces the legacy pinned "default" theme', slow, async () => {
-    toggleDarkTheme(false);
-    updateCode(flowchart);
-    updateConfig('{\n  "theme": "default"\n}');
-    await waitForTheme('redux-color');
-  });
-
-  it('leaves a user-chosen theme alone', slow, async () => {
-    updateCode(flowchart);
-    updateConfig('{\n  "theme": "forest"\n}');
-    toggleDarkTheme(true);
-    await settled();
-    expect(themeOf()).toBe('forest');
-    updateCode(pie);
-    await settled();
-    expect(themeOf()).toBe('forest');
-    toggleDarkTheme(false);
-    await settled();
-    expect(themeOf()).toBe('forest');
-  });
+  it.each(['forest', 'redux-color', 'redux-dark-color'])(
+    'leaves a user-chosen %s theme alone',
+    slow,
+    async (chosenTheme) => {
+      updateCode(flowchart);
+      updateConfig(`{\n  "theme": "${chosenTheme}"\n}`);
+      toggleDarkTheme(true);
+      await settled();
+      expect(themeOf()).toBe(chosenTheme);
+      updateCode(pie);
+      await settled();
+      expect(themeOf()).toBe(chosenTheme);
+      toggleDarkTheme(false);
+      await settled();
+      expect(themeOf()).toBe(chosenTheme);
+    }
+  );
 
   it('keeps the other config keys', slow, async () => {
     toggleDarkTheme(false);
     updateCode(flowchart);
     updateConfig('{\n  "look": "classic"\n}');
-    await waitForTheme('redux-color');
-    expect(JSON.parse(inputState.mermaid)).toEqual({ look: 'classic', theme: 'redux-color' });
+    await waitForTheme('default');
+    expect(JSON.parse(inputState.mermaid)).toEqual({ look: 'classic', theme: 'default' });
   });
 
   it('does nothing while the config is not valid JSON', slow, async () => {
@@ -229,5 +211,89 @@ describe('clearDefaultThemeConfig migration', () => {
     updateConfig('{ "theme": ');
     expect(() => clearDefaultThemeConfig()).not.toThrow();
     expect(inputState.mermaid).toBe('{ "theme": ');
+  });
+});
+
+describe('clearReduxThemeConfig migration', () => {
+  beforeEach(async () => {
+    toggleDarkTheme(false);
+    updateCode('not a diagram');
+    await settled();
+  });
+
+  it.each(['redux-color', 'redux-dark-color'])(
+    'clears a stored config that only pins "%s"',
+    (theme) => {
+      updateConfig(`{\n  "theme": "${theme}"\n}`);
+      clearReduxThemeConfig();
+      expect(inputState.mermaid).toBe('{}');
+      expect(readStoredState().mermaid).toBe('{}');
+    }
+  );
+
+  it('keeps a config that sets additional options alongside redux-color', () => {
+    updateConfig('{\n  "fontSize": 14,\n  "theme": "redux-color"\n}');
+    clearReduxThemeConfig();
+    expect(JSON.parse(inputState.mermaid)).toEqual({ fontSize: 14, theme: 'redux-color' });
+  });
+});
+
+describe('per-diagram config validation', () => {
+  it('applies maxTextSize from the config during validation', slow, async () => {
+    toggleDarkTheme(false);
+    updateCode(flowchart);
+    updateConfig('{\n  "maxTextSize": 5,\n  "theme": "default"\n}');
+    await settled();
+    expect(validatedState.current.error?.message).toMatch(/maxTextSize/);
+
+    updateConfig('{\n  "maxTextSize": 1000,\n  "theme": "default"\n}');
+    await settled();
+    expect(validatedState.current.error).toBeUndefined();
+  });
+});
+
+describe('waitForRender / markRenderSettled', () => {
+  it('resolves once the target state version is marked settled', async () => {
+    const previousVersion = validatedState.version;
+    updateCodeStore({ panZoom: false });
+    let resolved = false;
+    const pending = waitForRender().then(() => {
+      resolved = true;
+    });
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    await vi.waitFor(() => expect(validatedState.version).toBeGreaterThan(previousVersion));
+    markRenderSettled(validatedState.version);
+    await pending;
+    expect(resolved).toBe(true);
+    updateCodeStore({ panZoom: true });
+  });
+
+  it('waits for managed-theme convergence triggered during validation', slow, async () => {
+    toggleDarkTheme(false);
+    updateCode('not a diagram');
+    updateConfig('{}');
+    await settled();
+    markRenderSettled(validatedState.version);
+
+    // Once pie validates it has a diagram type, so the managed theme is written.
+    updateCode(pie);
+    let resolved = false;
+    const pending = waitForRender().then(() => {
+      resolved = true;
+    });
+
+    // Wait for the pie diagram validation to trigger the managed-theme update.
+    await waitForTheme('default');
+    const themedVersion = validatedState.version;
+    // Settling the pre-theme version must not resolve waitForRender prematurely.
+    markRenderSettled(themedVersion - 1);
+    await Promise.resolve();
+    expect(resolved).toBe(false);
+
+    markRenderSettled(themedVersion);
+    await pending;
+    expect(resolved).toBe(true);
   });
 });

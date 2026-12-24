@@ -12,18 +12,18 @@ const legacyCodeStore = JSON.stringify({
   updateDiagram: true
 });
 
-// Seeds the legacy install with the history-id migration already applied (v0).
+// Seeds a legacy install at a given migration version.
 // Guarded so reloads do not re-seed.
-const seedLegacyInstall = (page: Page) =>
+const seedLegacyInstall = (page: Page, codeStore = legacyCodeStore, version = 0) =>
   page.addInitScript(
-    ([codeStore, chooserKey]) => {
+    ([store, chooserKey, migrationVer]) => {
       if (localStorage.getItem('migrations') === null) {
-        localStorage.setItem('migrations', JSON.stringify({ version: 0 }));
-        localStorage.setItem('codeStore', codeStore);
+        localStorage.setItem('migrations', JSON.stringify({ version: migrationVer }));
+        localStorage.setItem('codeStore', store);
         localStorage.setItem(chooserKey, 'true');
       }
     },
-    [legacyCodeStore, C.editorChooserDismissedKey]
+    [codeStore, C.editorChooserDismissedKey, version] as const
   );
 
 const openEditor = async (page: Page) => {
@@ -43,24 +43,41 @@ const migrationVersion = (page: Page) =>
   );
 
 test.describe('Default theme config migration', () => {
-  test('replaces a legacy default-theme config with the diagram default', async ({ page }) => {
+  test("replaces a legacy default-theme config with mermaid's default", async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'light' });
     await seedLegacyInstall(page);
     await openEditor(page);
     await expect(page.locator('#view')).toContainText('Legacy');
-    await expect.poll(() => migrationVersion(page)).toBe(1);
-    // A flowchart: mermaid 12's own default for it is redux-color.
-    await expect.poll(() => storedConfig(page)).toBe('{\n  "theme": "redux-color"\n}');
+    await expect.poll(() => migrationVersion(page)).toBe(2);
+    await expect.poll(() => storedConfig(page)).toBe('{\n  "theme": "default"\n}');
   });
 
-  test('uses the redux dark variant when the site is dark', async ({ page }) => {
+  test('uses the dark theme when the site is dark', async ({ page }) => {
     await page.emulateMedia({ colorScheme: 'dark' });
     await seedLegacyInstall(page);
     await openEditor(page);
     await expect(page.locator('#view')).toContainText('Legacy');
-    await expect.poll(() => migrationVersion(page)).toBe(1);
+    await expect.poll(() => migrationVersion(page)).toBe(2);
     await expect
       .poll(async () => JSON.parse((await storedConfig(page)) ?? '{}') as unknown)
-      .toEqual({ theme: 'redux-dark-color' });
+      .toEqual({ theme: 'dark' });
+  });
+
+  test("migrates a v12 redux-color stored config onto mermaid's v13 default once", async ({
+    page
+  }) => {
+    await page.emulateMedia({ colorScheme: 'light' });
+    const v12ReduxStore = JSON.stringify({
+      code: 'graph TD\n  A[Legacy] --> B[Redux]',
+      grid: true,
+      mermaid: '{\n  "theme": "redux-color"\n}',
+      panZoom: true,
+      rough: false
+    });
+    await seedLegacyInstall(page, v12ReduxStore, 1);
+    await openEditor(page);
+    await expect(page.locator('#view')).toContainText('Redux');
+    await expect.poll(() => migrationVersion(page)).toBe(2);
+    await expect.poll(() => storedConfig(page)).toBe('{\n  "theme": "default"\n}');
   });
 });

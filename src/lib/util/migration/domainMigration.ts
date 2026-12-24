@@ -2,24 +2,20 @@ import { C } from '#lib/constants.js';
 import { env } from '#lib/util/env.js';
 
 const mermaidAiDomain = 'mermaid.ai';
+const mermaidJsOrgDomain = 'mermaid.js.org';
 const mermaidLiveDomain = 'mermaid.live';
 const netlifyPreviewDomain = 'netlify.app';
+const mermaidReferrerDomains = [mermaidAiDomain, mermaidJsOrgDomain, mermaidLiveDomain] as const;
 
-/**
- * Check if we're on mermaid.ai
- */
-export const isOnMermaidAI = (): boolean => {
-  const domain = window.location.hostname;
-  return domain === mermaidAiDomain || domain.endsWith(`.${mermaidAiDomain}`);
-};
+/** Checks whether `hostname` equals `domain` or is a subdomain of it. */
+export const matchesDomain = (hostname: string, domain: string): boolean =>
+  hostname === domain || hostname.endsWith(`.${domain}`);
 
 /**
  * Check if we're on mermaid.live
  */
-export const isOnMermaidLive = (): boolean => {
-  const domain = window.location.hostname;
-  return domain === mermaidLiveDomain || domain.endsWith(`.${mermaidLiveDomain}`);
-};
+export const isOnMermaidLive = (): boolean =>
+  matchesDomain(window.location.hostname, mermaidLiveDomain);
 
 /**
  * Check if we're on a Netlify preview/staging deploy (*.netlify.app).
@@ -39,21 +35,14 @@ const hasPakoData = (): boolean => {
 };
 
 /**
- * Check if the user arrived from a known Mermaid domain (mermaid.ai or mermaid.js.org).
+ * Check if the user arrived from a known Mermaid domain (mermaid.ai, mermaid.js.org, or mermaid.live).
  */
 const isReferredFromMermaid = (): boolean => {
   try {
     const referrer = document.referrer;
     if (!referrer) return false;
     const hostname = new URL(referrer).hostname;
-    return (
-      hostname === 'mermaid.ai' ||
-      hostname.endsWith('.mermaid.ai') ||
-      hostname === 'mermaid.js.org' ||
-      hostname.endsWith('.mermaid.js.org') ||
-      hostname === 'mermaid.live' ||
-      hostname.endsWith('.mermaid.live')
-    );
+    return mermaidReferrerDomains.some((domain) => matchesDomain(hostname, domain));
   } catch {
     return false;
   }
@@ -62,16 +51,13 @@ const isReferredFromMermaid = (): boolean => {
 /**
  * Check if the editor chooser modal should be shown.
  * Shows for new users who haven't dismissed it and aren't viewing a shared link.
- * Not shown on mobile (viewport width < 640px).
  * Can be forced open for QA via the `?editorChooser=1` query flag, which bypasses
  * the hostname and dismissed checks.
  */
 export const shouldShowEditorChooser = (): boolean => {
   if (!env.isEnabledMermaidChartLinks) return false;
-  if (window.innerWidth < 640) return false;
-  const forced = new URLSearchParams(window.location.search).get('editorChooser') === '1';
-  if (forced) return true;
-  if (!isOnMermaidAI() && !isOnMermaidLive() && !isOnNetlifyPreview()) return false;
+  if (new URLSearchParams(window.location.search).get('editorChooser') === '1') return true;
+  if (!isOnMermaidLive() && !isOnNetlifyPreview()) return false;
   if (window.localStorage.getItem(C.editorChooserDismissedKey) === 'true') return false;
   if (hasPakoData()) return false;
   if (isReferredFromMermaid()) return false;

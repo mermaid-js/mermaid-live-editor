@@ -24,10 +24,12 @@ export interface DiagramInfo {
 type DiagramTraits = Partial<Omit<DiagramInfo, 'id'>>;
 
 const aliases: Record<string, string> = {
+  c4beta: 'c4',
   classDiagram: 'class',
   'flowchart-elk': 'flowchart',
   'flowchart-v2': 'flowchart',
-  graph: 'flowchart'
+  graph: 'flowchart',
+  stateDiagram: 'state'
 };
 
 const catalog: Record<string, DiagramTraits> = {
@@ -78,6 +80,9 @@ const catalog: Record<string, DiagramTraits> = {
   },
   journey: {
     docs: { code: '/syntax/userJourney.html' }
+  },
+  json: {
+    docs: { code: '/syntax/json.html' }
   },
   kanban: {
     docs: { code: '/syntax/kanban.html', config: '/syntax/kanban.html#configuration-options' }
@@ -130,7 +135,7 @@ const catalog: Record<string, DiagramTraits> = {
     },
     visualEdit: true
   },
-  stateDiagram: {
+  state: {
     docs: { code: '/syntax/stateDiagram.html' },
     visualEdit: true
   },
@@ -158,6 +163,9 @@ const catalog: Record<string, DiagramTraits> = {
   xychart: {
     docs: { code: '/syntax/xyChart.html', config: '/syntax/xyChart.html#chart-configurations' }
   },
+  yaml: {
+    docs: { code: '/syntax/json.html' }
+  },
   zenuml: {
     docs: { code: '/syntax/zenuml.html' },
     externalServices: false
@@ -170,5 +178,10 @@ export const describeDiagram = (detectedType: string | undefined): DiagramInfo |
   }
   const id = aliases[detectedType] ?? detectedType;
   const { docs, externalServices = true, visualEdit = false } = catalog[id] ?? {};
-  return { id, ...(docs && { docs }), externalServices, visualEdit };
+  return {
+    ...(docs && { docs }),
+    externalServices,
+    id,
+    visualEdit
+  };
 };
