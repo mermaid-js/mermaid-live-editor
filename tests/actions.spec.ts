@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
-import { TID } from '#lib/constants.ts';
+import { defaultState, TID } from '#lib/constants.ts';
+import { serializeState } from '#lib/util/serde.ts';
 import { expect, test } from './test';
 
 test.describe('Check actions', () => {
@@ -108,5 +109,14 @@ test.describe('Check actions', () => {
     // Verify files are actually different
     expect(firstPngSize).not.toBe(secondPngSize);
     expect(erDiagram).not.toContain('Christmas');
+  });
+
+  test('should export diagrams with non-breaking spaces', async ({ editPage, page }) => {
+    const code = 'sequenceDiagram\n  note right of Test: a#nbsp;b';
+    await page.goto('about:blank');
+    await page.goto(`/edit#${serializeState({ ...defaultState, code })}`);
+    await editPage.checkTextInView('Test');
+    expect(await editPage.downloadSVG()).toContain('a\u00A0b');
+    await editPage.checkAndDownloadPNG(1000);
   });
 });
