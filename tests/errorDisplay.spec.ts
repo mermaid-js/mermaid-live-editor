@@ -1,7 +1,11 @@
-import { test } from './test';
+import { TID } from '#lib/constants.ts';
+import { expect, test } from './test';
 
 test.describe('Error display tests', () => {
-  test('should show AI Repair button for syntax errors in Code tab', async ({ editPage }) => {
+  test('shows AI Repair for a syntax error and recovers when the diagram is fixed', async ({
+    editPage,
+    page
+  }) => {
     // Enter code with syntax error
     await editPage.clearEditor();
     await editPage.typeInEditor('graph TD\nA --> B -->');
@@ -11,6 +15,14 @@ test.describe('Error display tests', () => {
 
     // Verify AI Repair button and help text is shown in Code tab
     await editPage.checkAIHelperVisibility(true);
+
+    // Complete the dangling edge without reloading or replacing the diagram.
+    await editPage.editor.click();
+    await page.keyboard.press('ControlOrMeta+End');
+    await page.keyboard.insertText(' Recovered');
+    await editPage.checkTextInView('Recovered');
+    await expect(page.getByTestId(TID.errorContainer)).toBeHidden();
+    await editPage.checkAIHelperVisibility(false);
   });
 
   test('should not show AI Repair button for errors in Config tab', async ({ editPage }) => {
