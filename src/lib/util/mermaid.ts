@@ -37,6 +37,16 @@ export const parse = (code: string, config?: MermaidConfig) => {
   return mermaid.parse(code);
 };
 
+/** Whether `text` starts like a known mermaid diagram (no full parse). */
+export const isMermaidCode = (text: string): boolean => {
+  try {
+    mermaid.detectType(text);
+    return true;
+  } catch {
+    return false;
+  }
+};
+
 /** Warm mermaid's lazy-loaded chunk for this code's diagram type; result ignored. */
 export const prefetchDiagram = async (code: string): Promise<void> => {
   await mermaid.parse(code, { suppressErrors: true });
