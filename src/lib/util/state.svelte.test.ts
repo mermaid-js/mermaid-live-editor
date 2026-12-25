@@ -1,6 +1,6 @@
 import type { State } from '#lib/types.js';
 import { flushSync } from 'svelte';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import {
   clearDefaultThemeConfig,
   clearReduxThemeConfig,
@@ -176,6 +176,27 @@ describe('managed theme', () => {
     await settled();
     expect(inputState.mermaid).toBe('{ "theme": ');
     toggleDarkTheme(false);
+  });
+});
+
+describe('when localStorage rejects writes', () => {
+  beforeEach(() => {
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('The quota has been exceeded.', 'QuotaExceededError');
+    });
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('still validates and publishes the updated diagram', slow, async () => {
+    updateConfig('{}');
+    updateCode('graph TD\n  Storage --> Full');
+    await settled();
+    expect(validatedState.current.code).toBe('graph TD\n  Storage --> Full');
+    expect(validatedState.current.error).toBeUndefined();
   });
 });
 
