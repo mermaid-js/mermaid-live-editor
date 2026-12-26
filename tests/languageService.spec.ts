@@ -7,7 +7,7 @@ for (const mobile of [false, true]) {
   }) => {
     if (mobile) {
       await page.setViewportSize({ width: 390, height: 844 });
-      await page.locator('#editorMode').click();
+      await page.getByRole('button', { name: 'Edit', exact: true }).click();
     }
     const content = page.locator(mobile ? '.cm-content' : '.monaco-editor .view-lines');
     const header = content.locator(mobile ? '.cm-line' : '.view-line').first();

@@ -12,7 +12,7 @@
   import MagnifyingGlassMinusIcon from '~icons/material-symbols/zoom-out';
 
   let {
-    /** Embed/narrow frames: keep zoom buttons visible below the `sm` breakpoint. */
+    /** Embeds: keep the zoom buttons visible in a narrow preview. */
     compact = false,
     isMobile = false,
     livePreviewHref,
@@ -27,7 +27,7 @@
     panZoomState: PanZoomState;
   } = $props();
 
-  const zoomClass = $derived(compact ? undefined : 'hidden sm:block');
+  const zoomClass = $derived(compact ? undefined : 'hidden @md:block');
 </script>
 
 <FloatingToolbar>

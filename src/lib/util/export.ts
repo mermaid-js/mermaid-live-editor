@@ -97,7 +97,9 @@ const getBase64SVG = (svg?: HTMLElement, width?: number, height?: number): strin
 
   const svgString = svg.outerHTML
     .replaceAll('<br>', '<br/>')
-    .replaceAll(/<img([^>]*)>/g, (m, g: string) => `<img ${g} />`);
+    .replaceAll(/<img([^>]*)>/g, (m, g: string) => `<img ${g} />`)
+    // outerHTML writes U+00A0 as &nbsp;, which XML does not define
+    .replaceAll('&nbsp;', '&#160;');
 
   return toBase64(`<?xml version="1.0" encoding="UTF-8"?>
 ${svgString}`);

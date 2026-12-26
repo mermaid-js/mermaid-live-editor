@@ -31,7 +31,7 @@
       rel="noopener"
       class="cta relative shrink-0 pr-1 font-semibold text-[#E0095F] underline underline-offset-2"
       onclick={() => v13.trackClick()}>
-      Help shape it <span class="arrow" aria-hidden="true">→</span>
+      {v13.cta} <span class="arrow" aria-hidden="true">→</span>
     </a>
     <button
       title="Dismiss"

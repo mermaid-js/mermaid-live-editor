@@ -13,6 +13,7 @@ if (!(variants as readonly string[]).includes(assigned.value)) {
 
 // Shared by every variant, so dismissing one dismisses them all.
 export const v13 = {
+  cta: 'See what’s new',
   dismissed: persisted('v13CalloutDismissed', false),
   trackClick: (): void => {
     logEvent('bannerClick', { promotion: `v13-diet-${v13.variant}` });
