@@ -92,6 +92,27 @@ test.describe('Check actions', () => {
     expect(events.join('\n')).toMatch(/copyClipboard.*pngSizeMode.*height/);
   });
 
+  test('keeps the diagram in view when the downloaded SVG is scaled down', async ({
+    editPage,
+    page
+  }) => {
+    const svg = editPage.view.locator('#container > svg');
+    await expect(svg.locator('.svg-pan-zoom_viewport')).toBeVisible();
+    const size = await svg.evaluate((el) => [el.clientWidth, el.clientHeight]);
+    await editPage.openExport();
+    const pending = page.waitForEvent('download');
+    await page.getByTestId(TID.contextMenuDownloadSVG).click();
+    const download = await pending;
+    const content = readFileSync(await download.path(), 'utf8');
+    const viewBox = await page.evaluate((text) => {
+      const doc = new DOMParser().parseFromString(text, 'image/svg+xml');
+      return doc.documentElement.getAttribute('viewBox');
+    }, content);
+
+    expect(viewBox).toBe(`0 0 ${size.join(' ')}`);
+    await expect(svg).not.toHaveAttribute('viewBox');
+  });
+
   test('should download png and svg', async ({ editPage }) => {
     const firstPngSize = await editPage.checkAndDownloadPNG(20_000);
     const flowchart = await editPage.downloadSVG();
