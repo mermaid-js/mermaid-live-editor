@@ -58,6 +58,41 @@ export const sourceIndex = (doc: DocumentSnapshot, drawn: ReadonlySet<string>) =
   return { ids, source };
 };
 
+const sameElement = (a: string | undefined, b: string) =>
+  a !== undefined && a.replace(/@\d+$/, '') === b.replace(/@\d+$/, '');
+
+/**
+ * The editable text of an element's label: the language service's `string` token inside the
+ * element's source range that belongs to the element itself, not to a node it connects.
+ * Undefined when the element has no label token (a bare `A`, or a type that tokenizes its
+ * labels differently).
+ */
+export const labelRange = (
+  doc: DocumentSnapshot,
+  { id, range }: SourceTarget
+): Range | undefined => {
+  for (const { type, range: token } of doc.semanticTokens()) {
+    if (type !== 'string' || token.start < range.start || token.end > range.end) continue;
+    // `Bob: Hello` starts its label token on the boundary of `Bob`. Look one character in.
+    const inside = Math.min(token.start + 1, token.end - 1);
+    if (!sameElement(doc.astAt(inside)[0], id)) continue;
+    return trimLabel(doc.text, token);
+  }
+};
+
+// `: inherits` keeps its separator out of the selection, and a quoted or Markdown label keeps
+// its delimiters, so typing replaces only the words.
+const trimLabel = (text: string, { start, end }: Range): Range | undefined => {
+  while (start < end && /[\s:]/.test(text[start])) start++;
+  while (end > start && /\s/.test(text[end - 1])) end--;
+  const first = text[start];
+  if (end - start >= 2 && (first === '"' || first === '`') && text[end - 1] === first) {
+    start++;
+    end--;
+  }
+  return end > start ? { start, end } : undefined;
+};
+
 export const indexDiagram = (svg: SVGSVGElement, doc: DocumentSnapshot) => {
   const shapes = new Map<string, Element[]>();
   const edges = new Map<string, string>();
