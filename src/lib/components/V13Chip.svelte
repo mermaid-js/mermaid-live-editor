@@ -27,7 +27,7 @@
       rel="noopener"
       class="font-bold text-[#E0095F] underline underline-offset-2"
       onclick={() => v13.trackClick()}>
-      Weigh in →
+      {v13.cta} →
     </a>
     <button
       title="Dismiss"

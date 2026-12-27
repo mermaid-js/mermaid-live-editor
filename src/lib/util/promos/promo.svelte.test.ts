@@ -12,6 +12,8 @@ vi.mock('#lib/util/env.js', async (importOriginal) => {
 const loadAt = async (now: string) => {
   vi.setSystemTime(new Date(now));
   vi.resetModules();
+  const { setMode } = await import('mode-watcher');
+  setMode('light');
   return await import('./promo.svelte');
 };
 
@@ -28,36 +30,54 @@ describe('promotion scheduling and dismissal', () => {
     vi.useRealTimers();
   });
 
-  it('shows the API Product Hunt banner on December 10th PT', async () => {
-    const promo = await activeAt('2026-12-10T12:00:00-08:00');
-    expect(promo?.id).toBe('promo-api-product-hunt');
-    expect(promo?.variant).toBe('product-hunt');
-    expect(promo?.items[0].href()).toBe(
-      'https://www.producthunt.com/products/mermaid-chart?launch=mermaid-api'
-    );
-  });
-
-  it('switches to the API GA banner from December 11th to December 31st PT', async () => {
-    const promo = await activeAt('2026-12-11T00:00:01-08:00');
-    expect(promo?.id).toBe('promo-api-ga');
+  it('rotates the four 2027 sign-up banners with no end date', async () => {
+    const promo = await activeAt('2026-12-21T12:00:00-08:00');
+    expect(promo?.id).toBe('promo-2027');
     expect(promo?.variant).toBeUndefined();
-    expect(promo?.items[0].href()).toBe(
-      'https://api.mermaid.ai/console?utm_source=mermaid_live_editor&utm_medium=banner_ad&utm_campaign=api_ga'
-    );
-    expect(await activeIdAt('2026-12-31T23:58:59-08:00')).toBe('promo-api-ga');
+    expect(promo?.endDate).toBeUndefined();
+    expect(
+      promo?.items.map((item) => ({
+        campaign: item.campaign,
+        cta: item.cta,
+        href: item.href(),
+        label: item.label
+      }))
+    ).toEqual([
+      {
+        campaign: 'visual_editor_2027',
+        cta: 'Try now',
+        href: 'https://mermaid.ai/app/sign-up?utm_source=mermaid_live_editor&utm_medium=banner_ad&utm_campaign=visual_editor_2027&darkMode=false',
+        label: "Customize your layout and design in Mermaid's visual editor!"
+      },
+      {
+        campaign: 'team_collaboration_2027',
+        cta: 'Try now',
+        href: 'https://mermaid.ai/app/sign-up?utm_source=mermaid_live_editor&utm_medium=banner_ad&utm_campaign=team_collaboration_2027&darkMode=false',
+        label: 'Diagram live with teammates in Mermaid'
+      },
+      {
+        campaign: 'aibundle_2027',
+        cta: 'Try now',
+        href: 'https://mermaid.ai/app/sign-up?utm_source=mermaid_live_editor&utm_medium=banner_ad&utm_campaign=aibundle_2027&darkMode=false',
+        label: 'Replace ChatGPT Pro, Mermaid.live, and Lucid Chart with Mermaid'
+      },
+      {
+        campaign: 'flow_2027',
+        cta: 'Try Mermaid Flow',
+        href: 'https://mermaid.ai/app/sign-up?utm_source=mermaid_live_editor&utm_medium=banner_ad&utm_campaign=flow_2027&darkMode=false&redirect=%2Fflow%2Fnew',
+        label: 'AI workflows you can read, review, and run.'
+      }
+    ]);
+
+    expect(await activeIdAt('2030-01-01T00:00:00Z')).toBe('promo-2027');
   });
 
-  it('falls back to the regular banner once campaigns are over', async () => {
-    expect(await activeIdAt('2027-01-01T00:00:01-08:00')).toBe('promo-april-2025');
-    expect(await activeIdAt('2029-01-01T00:00:00Z')).toBeUndefined();
-  });
+  it('hides the dismissed rotation for hideDurationMs and restores it afterwards', async () => {
+    const promo = await loadAt('2026-12-21T12:00:00-08:00');
+    promo.dismissPromotion('promo-2027');
 
-  it('shows JS26 while the API GA banner is dismissed and restores it after hideDurationMs', async () => {
-    const promo = await loadAt('2026-12-12T12:00:00-08:00');
-    promo.dismissPromotion('promo-api-ga');
-
-    expect(promo.getActivePromotion()?.id).toBe('promo-js-2026');
-    expect(await activeIdAt('2026-12-18T12:00:00-08:00')).toBe('promo-js-2026');
-    expect(await activeIdAt('2026-12-19T12:00:01-08:00')).toBe('promo-api-ga');
+    expect(promo.getActivePromotion()).toBeUndefined();
+    expect(await activeIdAt('2026-12-27T12:00:00-08:00')).toBeUndefined();
+    expect(await activeIdAt('2026-12-28T12:00:01-08:00')).toBe('promo-2027');
   });
 });

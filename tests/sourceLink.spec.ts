@@ -151,9 +151,9 @@ test('keeps navigation out of exported SVG', async ({ editPage, page }) => {
   await page.getByTestId(TID.contextMenuGoToSource).click();
   await expect(node).toHaveAttribute('data-source-highlight', '');
   await expect(page.locator('.monaco-editor.focused')).toBeVisible();
-  await editPage.toggleActions();
+  await editPage.openExport();
   const pending = page.waitForEvent('download');
-  await page.getByTestId(TID.downloadSVG).click();
+  await page.getByTestId(TID.contextMenuDownloadSVG).click();
   const download = await pending;
   const svg = readFileSync(await download.path(), 'utf8');
   expect(svg).toContain('Christmas');
@@ -172,16 +172,25 @@ test.describe('mobile source navigation', () => {
     await expect(page.locator('#container')).toHaveAttribute('data-source-linked', '');
     const node = editPage.view.locator('[data-ast="n:A"]');
     await editPage.view.locator('[data-ast="n:B"]').tap();
-    await expect(page.locator('#editorMode')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('button', { name: 'View', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     await node.tap();
-    await expect(page.locator('#editorMode')).toHaveAttribute('aria-checked', 'true');
+    await expect(page.getByRole('button', { name: 'View', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'true'
+    );
     await node.tap();
     await expect(page.locator('.cm-content')).toBeFocused();
     await expect(
       page.locator('.cm-content .source-range').filter({ hasText: 'Christmas' })
     ).toBeVisible();
-    await expect(page.locator('#editorMode')).toHaveAttribute('aria-checked', 'false');
-    await page.locator('#editorMode').tap();
+    await expect(page.getByRole('button', { name: 'View', exact: true })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+    await page.getByRole('button', { name: 'View', exact: true }).tap();
     await expect(page.locator('.cm-content .source-range')).toHaveCount(0);
     await expect(editPage.view.locator('[data-source-highlight]')).toHaveCount(0);
   });

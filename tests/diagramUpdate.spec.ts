@@ -1,4 +1,4 @@
-import { test } from './test';
+import { expect, test } from './test';
 
 test.describe('Auto sync tests', () => {
   test('renders the latest edit after a burst of complex diagram changes', async ({ editPage }) => {
@@ -47,5 +47,26 @@ A & B & C & D & E --> F & G & H & I & J & K & LongTest`
 	A-->Bike`
     );
     await editPage.checkTextInView('Bike');
+  });
+
+  test('pasting mermaid code onto the diagram replaces the code', async ({ editPage, page }) => {
+    await editPage.checkTextInView('Christmas');
+    await page.evaluate(() => navigator.clipboard.writeText('graph LR\n  A-->Pasted'));
+    // Click empty canvas space (clicking a shape jumps to and focuses the editor via SourceLink).
+    await editPage.view.click({ position: { x: 12, y: 120 } });
+    await page.keyboard.press('ControlOrMeta+V');
+    await editPage.checkTextInView('Pasted');
+    await editPage.checkTextNotInView('Christmas');
+    await editPage.checkInEditor('A-->Pasted');
+  });
+
+  test('pasting non-mermaid text onto the diagram is ignored', async ({ editPage, page }) => {
+    await editPage.checkTextInView('Christmas');
+    await page.evaluate(() => navigator.clipboard.writeText('just some text'));
+    await editPage.view.click({ position: { x: 12, y: 120 } });
+    await page.keyboard.press('ControlOrMeta+V');
+    await page.waitForTimeout(500);
+    await editPage.checkTextInView('Christmas');
+    await expect(editPage.editor).not.toContainText('just some text');
   });
 });

@@ -9,7 +9,6 @@
   interface Props {
     isClosable?: boolean;
     isOpen?: boolean;
-    isStackable?: boolean;
     tabs?: Tab[];
     activeTabID?: string;
     title?: string;
@@ -25,7 +24,6 @@
   let {
     isClosable = true,
     isOpen = false,
-    isStackable = false,
     tabs = [],
     activeTabID = '',
     title,
@@ -46,9 +44,8 @@
 
 <div
   class={[
-    'card flex h-fit flex-col overflow-hidden rounded-2xl border-2 border-muted',
-    isOpen && 'isOpen flex-grow',
-    isStackable ? 'flex-1 group-has-[.isOpen]:w-full group-has-[.isOpen]:flex-none' : 'w-full'
+    'card flex h-fit w-full flex-col overflow-hidden rounded-2xl border-2 border-muted',
+    isOpen && 'flex-grow'
   ]}>
   <div
     role="toolbar"

@@ -5,12 +5,10 @@ import { verifyFileSizeGreaterThan, type EditorOptions } from './utils';
 
 export class EditorPage {
   readonly editor: Locator;
-  readonly markdownInput: Locator;
   readonly view: Locator;
 
   constructor(readonly page: Page) {
     this.editor = page.locator('css=.monaco-editor');
-    this.markdownInput = page.getByTestId(TID.copyMarkdown);
     this.view = page.locator('#view');
   }
 
@@ -49,8 +47,8 @@ export class EditorPage {
     await this.page.keyboard.press('Backspace');
   }
 
-  async toggleActions() {
-    await this.page.getByText('Actions', { exact: true }).click();
+  async openExport() {
+    await this.page.getByRole('button', { name: 'Export', exact: true }).click();
   }
 
   async toggleSampleDiagrams() {
@@ -58,12 +56,17 @@ export class EditorPage {
   }
 
   async checkAndDownloadPNG(expectedSize: number) {
+    await this.openExport();
     const downloadPNGPromise = verifyFileSizeGreaterThan(this.page, 'diagram', 'png', expectedSize);
-    await this.page.getByTestId(TID.downloadPNG).click();
+    await this.page.getByTestId(TID.contextMenuDownloadPNG).click();
     return await downloadPNGPromise;
   }
 
-  async downloadSVG(button = this.page.getByTestId(TID.downloadSVG)) {
+  async downloadSVG(button?: Locator) {
+    if (!button) {
+      await this.openExport();
+      button = this.page.getByTestId(TID.contextMenuDownloadSVG);
+    }
     const pending = this.page.waitForEvent('download');
     await button.click();
     const download = await pending;
@@ -80,8 +83,9 @@ export class EditorPage {
 
   /** Downloads the diagram code as a .mmd file and returns its name and contents. */
   async downloadMMD() {
+    await this.openExport();
     const downloadPromise = this.page.waitForEvent('download');
-    await this.page.getByTestId(TID.downloadMMD).click();
+    await this.page.getByTestId(TID.contextMenuDownloadMMD).click();
     const download = await downloadPromise;
     const path = await download.path();
     return { content: readFileSync(path, 'utf8'), name: download.suggestedFilename() };
