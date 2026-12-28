@@ -4,6 +4,7 @@ import {
   defaultTheme,
   getSampleDiagrams,
   isManagedTheme,
+  isMermaidCode,
   parse,
   render
 } from './mermaid';
@@ -71,6 +72,21 @@ describe('getSampleDiagrams', () => {
 
   it('includes a Swimlane sample', () => {
     expect(samples.Swimlane?.length).toBeGreaterThan(0);
+  });
+});
+
+describe('isMermaidCode', () => {
+  it('accepts valid mermaid diagram snippets', () => {
+    expect(isMermaidCode('graph LR\n  A-->B')).toBe(true);
+    expect(isMermaidCode('sequenceDiagram\n  Alice->>Bob: Hi')).toBe(true);
+    expect(isMermaidCode('zenuml\n  A->B: hi')).toBe(true);
+  });
+
+  it('rejects non-mermaid text', () => {
+    expect(isMermaidCode('')).toBe(false);
+    expect(isMermaidCode('   ')).toBe(false);
+    expect(isMermaidCode('just some text')).toBe(false);
+    expect(isMermaidCode('https://mermaid.js.org')).toBe(false);
   });
 });
 

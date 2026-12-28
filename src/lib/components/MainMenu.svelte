@@ -154,7 +154,7 @@
 
       {#if env.isEnabledMermaidChartLinks}
         <Menu.Separator class={menuSeparatorClass} />
-        {@render mcLinkItem(MermaidChartIcon, 'Mermaid', mcUrls.home, 'mermaidHome')}
+        {@render mcLinkItem(MermaidChartIcon, 'Try Mermaid AI', mcUrls.home, 'mermaidHome')}
       {/if}
       {@render mobileMenu?.()}
       {#if isNetlify}
