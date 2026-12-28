@@ -223,7 +223,12 @@ const update = (mutate: (state: State) => void, options: UpdateOptions = {}): vo
     mutate(input);
     processingVersion++;
     if (shouldPersistInputState()) {
-      writeJSON(CODE_STORE_KEY, $state.snapshot(input));
+      try {
+        writeJSON(CODE_STORE_KEY, $state.snapshot(input));
+      } catch (error) {
+        // Storage can be full; the diagram must still validate and render.
+        console.error('Could not save the diagram to localStorage', error);
+      }
     }
     const delayMs = options.debounce ? getValidationDelayMs() : 0;
     if (delayMs > 0) {
