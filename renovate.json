@@ -1,4 +1,5 @@
 {
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
   "extends": [
     "config:recommended",
     ":rebaseStalePrs",
@@ -10,11 +11,20 @@
     ":automergeTypes",
     ":automergePatch"
   ],
+  "minimumReleaseAgePackageManagerSync": true,
+  "npm": {
+    "minimumReleaseAgePackageManager": "1 day"
+  },
   "packageRules": [
+    {
+      "matchDatasources": ["npm"],
+      "minimumReleaseAge": "1 day"
+    },
     {
       "matchPackageNames": ["mermaid", "/^@mermaid-js//"],
       "groupName": "Mermaid packages",
       "schedule": ["at any time"],
+      "minimumReleaseAge": null,
       "automerge": true
     },
     {
