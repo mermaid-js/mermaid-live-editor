@@ -43,6 +43,15 @@ test.describe('Check actions', () => {
     expect(content).toContain('A[Christmas] -->|Get money| B(Go shopping)');
   });
 
+  test('should name downloads after the diagram title', async ({ editPage, page }) => {
+    const code = '---\ntitle: Order fulfillment\n---\nflowchart LR\n  Cart --> Checkout';
+    await page.goto('about:blank');
+    await page.goto(`/edit#${serializeState({ ...defaultState, code })}`);
+    await editPage.checkTextInView('Checkout');
+    const { name } = await editPage.downloadMMD();
+    expect(name).toMatch(/^order-fulfillment-.*\.mmd$/);
+  });
+
   test('should export a custom PNG width on mobile', async ({ editPage, page }) => {
     await page.setViewportSize({ width: 390, height: 844 });
     await editPage.openExport();
