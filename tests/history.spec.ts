@@ -222,4 +222,84 @@ test.describe('History', () => {
     await expect(page.locator('#historyList')).toContainText('my-custom-name');
     await expect(page.locator('#historyList li')).toHaveCount(1);
   });
+
+  test('rejects a corrupt history upload without changing saved entries', async ({ page }) => {
+    await openHistory(page);
+    await page.locator('#saveHistory').click();
+    await expect(page.locator('#historyList li')).toHaveCount(1);
+
+    const fileChooser = page.waitForEvent('filechooser');
+    await page.locator('#uploadHistory').click();
+    await (
+      await fileChooser
+    ).setFiles({
+      buffer: Buffer.from('not-valid-json'),
+      mimeType: 'application/json',
+      name: 'broken.json'
+    });
+
+    await expect(page.getByText('Could not read the history file.')).toBeVisible();
+    await expect(page.locator('#historyList li')).toHaveCount(1);
+  });
+
+  test('reports invalid and duplicate counts when re-uploading a backup', async ({ page }) => {
+    await openHistory(page);
+
+    const firstChooser = page.waitForEvent('filechooser');
+    await page.locator('#uploadHistory').click();
+    await (
+      await firstChooser
+    ).setFiles({
+      buffer: Buffer.from(JSON.stringify(manualHistory)),
+      mimeType: 'application/json',
+      name: 'history.json'
+    });
+    await expect(page.getByText('2 restored, 0 duplicate, 0 invalid.')).toBeVisible();
+    await expect(page.locator('#historyList li')).toHaveCount(2);
+
+    const noisyPayload = [
+      { foo: 'not-a-history-entry' },
+      { id: 'm-2', name: 'hollow-art', type: 'manual', time: 2, state: manualHistory[0].state }
+    ];
+    const secondChooser = page.waitForEvent('filechooser');
+    await page.locator('#uploadHistory').click();
+    await (
+      await secondChooser
+    ).setFiles({
+      buffer: Buffer.from(JSON.stringify(noisyPayload)),
+      mimeType: 'application/json',
+      name: 'history.json'
+    });
+    await expect(page.getByText('0 restored, 1 duplicate, 1 invalid.')).toBeVisible();
+    await expect(page.locator('#historyList li')).toHaveCount(2);
+
+    const thirdChooser = page.waitForEvent('filechooser');
+    await page.locator('#uploadHistory').click();
+    await (
+      await thirdChooser
+    ).setFiles({
+      buffer: Buffer.from(JSON.stringify(manualHistory)),
+      mimeType: 'application/json',
+      name: 'history.json'
+    });
+    await expect(page.getByText('0 restored, 2 duplicate, 0 invalid.')).toBeVisible();
+    await expect(page.locator('#historyList li')).toHaveCount(2);
+  });
+
+  test('restores a remaining Timeline snapshot after deleting the other', async ({ page }) => {
+    await page.evaluate(
+      (auto) => localStorage.setItem('autoHistoryStore', auto),
+      JSON.stringify(autoHistory)
+    );
+    await page.reload();
+    await openHistory(page);
+    await page.getByRole('tab', { name: 'Timeline' }).click();
+    await expect(page.locator('#historyList li')).toHaveCount(2);
+
+    await page.getByRole('button', { name: 'Delete this version' }).first().click();
+    await expect(page.locator('#historyList li')).toHaveCount(1);
+
+    await page.getByRole('button', { name: 'Restore this version' }).click();
+    await expect(page.locator('#view')).toContainText('Fireworks');
+  });
 });
