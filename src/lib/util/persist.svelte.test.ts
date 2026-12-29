@@ -63,4 +63,15 @@ describe('persisted', () => {
     const settings = persisted('settings', { theme: 'default' });
     expect(settings.value).toEqual({ theme: 'default' });
   });
+
+  it('refreshes from storage only when the stored content changed', () => {
+    const list = persisted<string[]>('list', []);
+    list.value = ['a'];
+    const before = list.value;
+    list.refresh();
+    expect(list.value).toBe(before);
+    window.localStorage.setItem('list', '["b","a"]');
+    list.refresh();
+    expect(list.value).toEqual(['b', 'a']);
+  });
 });

@@ -62,20 +62,34 @@ const createEntry = (state: State, type: 'auto' | 'manual'): HistoryEntry => ({
   type
 });
 
-// Returns true if added, false if it duplicated the most recent entry.
+// The timeline entry this tab last added or matched.
+let lastAutoID: string | undefined;
+
+// Returns true if added, false if it duplicated the most recent entry. The timeline
+// also compares with this tab's own last entry, or two idle tabs would keep adding
+// their diagrams in turn.
 const addEntry = (
   slot: Persisted<HistoryEntry[]>,
   state: State,
   type: 'auto' | 'manual',
   maxLength?: number
 ): boolean => {
+  slot.refresh();
   const entries = slot.value;
-  if (entries.length > 0 && stateKey(entries[0].state) === stateKey(state)) {
+  const duplicate = entries.find(
+    ({ id, state: saved }, index) =>
+      (index === 0 || (type === 'auto' && id === lastAutoID)) && stateKey(saved) === stateKey(state)
+  );
+  const entry = duplicate ?? createEntry(state, type);
+  if (type === 'auto') {
+    lastAutoID = entry.id;
+  }
+  if (duplicate) {
     return false;
   }
   const trimmed =
     maxLength && entries.length >= maxLength ? entries.slice(0, maxLength - 1) : entries;
-  slot.value = [createEntry(state, type), ...trimmed];
+  slot.value = [entry, ...trimmed];
   logEvent('history', { action: 'save', type });
   return true;
 };
@@ -97,6 +111,7 @@ export const removeEntry = (id: string): void => {
   if (!slot) {
     return;
   }
+  slot.refresh();
   slot.value = slot.value.filter((entry) => entry.id !== id);
   logEvent('history', { action: 'clear', type: 'single' });
 };
@@ -107,6 +122,7 @@ export const renameEntry = (id: string, name: string): void => {
   if (!trimmed || !slot) {
     return;
   }
+  slot.refresh();
   slot.value = slot.value.map((entry) => (entry.id === id ? { ...entry, name: trimmed } : entry));
   logEvent('history', { action: 'rename' });
 };
@@ -116,7 +132,10 @@ export const clearActive = (): void => {
   if (!slot) {
     return;
   }
-  slot.value = [];
+  // Keep what another tab saved in the meantime: this list never showed it.
+  const shownIDs = slot.value.map(({ id }) => id);
+  slot.refresh();
+  slot.value = slot.value.filter(({ id }) => !shownIDs.includes(id));
   logEvent('history', { action: 'clear', type: 'all' });
 };
 
@@ -145,6 +164,7 @@ export const restoreEntries = (data: HistoryEntry[]): RestoreResult => {
     if (incoming.length === 0) {
       continue;
     }
+    slot.refresh();
     const existingIDs = slot.value.map(({ id }) => id);
     const fresh = incoming.filter(({ id }) => !existingIDs.includes(id));
     restored += fresh.length;
