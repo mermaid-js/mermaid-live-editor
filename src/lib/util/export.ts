@@ -5,6 +5,7 @@ import {
   validatedState,
   waitForRender
 } from '#lib/util/state.svelte.js';
+import { preprocess } from '@mermaid-js/core/preprocess';
 import dayjs from 'dayjs';
 import { toBase64 } from 'js-base64';
 
@@ -15,8 +16,19 @@ export interface ImageSize {
 }
 type Exporter = (context: CanvasRenderingContext2D, image: HTMLImageElement) => () => void;
 
-const getFileName = (extension: string) =>
-  `mermaid-diagram-${dayjs().format('YYYY-MM-DD-HHmmss')}.${extension}`;
+// Named after the front matter title when the diagram has one, e.g. order-fulfillment-….png
+// Cut at 50 characters (not UTF-16 units) so no character is split and the name stays under 255 bytes.
+export const getFileName = (extension: string, code: string) => {
+  const slug = preprocess(code)
+    .frontMatter?.title?.toLowerCase()
+    .replaceAll(/[^\p{L}\p{M}\p{N}]+/gu, '-');
+  const title = [...(slug ?? '')]
+    .slice(0, 50)
+    .join('')
+    .replaceAll(/^-+|-+$/g, '');
+  const name = /[\p{L}\p{N}]/u.test(title) ? title : 'mermaid-diagram';
+  return `${name}-${dayjs().format('YYYY-MM-DD-HHmmss')}.${extension}`;
+};
 
 /**
  * Fix text clipping in exported SVG for hand-drawn (rough) mode.
@@ -160,7 +172,7 @@ const downloadImage: Exporter = (context, image) => {
     const { canvas } = context;
     context.drawImage(image, 0, 0, canvas.width, canvas.height);
     triggerDownload(
-      getFileName('png'),
+      getFileName('png', validatedState.current.code),
       canvas.toDataURL('image/png').replace('image/png', 'image/octet-stream')
     );
   };
@@ -200,11 +212,14 @@ export const downloadPNG = (size: ImageSize = { mode: 'auto', size: 0 }) =>
 // Reads the input state so it never lags behind what the editor shows.
 export const downloadMMD = () => {
   triggerDownload(
-    getFileName('mmd'),
+    getFileName('mmd', inputState.code),
     `data:text/plain;charset=utf-8,${encodeURIComponent(inputState.code)}`
   );
 };
 
 export const downloadSVG = () => {
-  triggerDownload(getFileName('svg'), `data:image/svg+xml;base64,${getBase64SVG()}`);
+  triggerDownload(
+    getFileName('svg', validatedState.current.code),
+    `data:image/svg+xml;base64,${getBase64SVG()}`
+  );
 };

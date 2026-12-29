@@ -17,12 +17,9 @@ mermaid.registerIconPacks([
   { name: 'fab', loader: async () => (await import('@iconify-json/fa7-brands')).icons }
 ]);
 
-export const render = (config: MermaidConfig, code: string, id: string): Promise<RenderResult> =>
-  mermaid.render(id, code, { config });
-
 let lastLimitsKey = '{}';
 
-export const parse = (code: string, config?: MermaidConfig) => {
+const syncLimits = (config?: MermaidConfig) => {
   const limits = (config as { limits?: unknown } | undefined)?.limits;
   const limitsConfig = {
     ...(limits !== undefined && { limits }),
@@ -31,9 +28,18 @@ export const parse = (code: string, config?: MermaidConfig) => {
   };
   const key = JSON.stringify(limitsConfig);
   if (key !== lastLimitsKey) {
-    lastLimitsKey = key;
     mermaid.initialize(limitsConfig as MermaidConfig);
+    lastLimitsKey = key;
   }
+};
+
+export const render = (config: MermaidConfig, code: string, id: string): Promise<RenderResult> => {
+  syncLimits(config);
+  return mermaid.render(id, code, { config });
+};
+
+export const parse = (code: string, config?: MermaidConfig) => {
+  syncLimits(config);
   return mermaid.parse(code);
 };
 
