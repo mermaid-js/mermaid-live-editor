@@ -355,3 +355,118 @@ describe('auto-save lifecycle', () => {
     expect(entriesFor('auto')).toHaveLength(1);
   });
 });
+
+describe('two tabs sharing localStorage', () => {
+  // A fresh module instance reads localStorage once, just like a newly opened tab.
+  const openTab = async () => {
+    vi.resetModules();
+    return import('./historyState.svelte');
+  };
+  type HistoryTab = Awaited<ReturnType<typeof openTab>>;
+
+  const stored = (key: 'autoHistoryStore' | 'manualHistoryStore'): HistoryEntry[] =>
+    JSON.parse(window.localStorage.getItem(key) ?? '[]') as HistoryEntry[];
+  const codes = (entries: HistoryEntry[]) => entries.map(({ state }) => state.code);
+
+  let tab1: HistoryTab;
+  let tab2: HistoryTab;
+
+  beforeEach(async () => {
+    window.localStorage.clear();
+    tab1 = await openTab();
+    tab1.addManualEntry(codeState('first'));
+    tab2 = await openTab();
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  it('keeps what both tabs save', () => {
+    tab1.addManualEntry(codeState('second'));
+    tab2.addManualEntry(codeState('third'));
+    expect(codes(stored('manualHistoryStore'))).toEqual(['third', 'second', 'first']);
+    expect(codes(tab2.historyState.entries)).toEqual(['third', 'second', 'first']);
+  });
+
+  it('keeps entries restored from a file next to those of the other tab', () => {
+    tab1.addManualEntry(codeState('second'));
+    const uploaded: HistoryEntry[] = [
+      { id: 'm1', name: 'm', state: codeState('uploaded'), time: 1, type: 'manual' }
+    ];
+    expect(tab2.restoreEntries(uploaded).restored).toBe(1);
+    expect(codes(stored('manualHistoryStore'))).toEqual(['second', 'first', 'uploaded']);
+    expect(tab1.restoreEntries(uploaded).duplicates).toBe(1);
+  });
+
+  it('deletes one entry without losing what the other tab saved', () => {
+    const [{ id }] = tab2.historyState.entries;
+    tab1.addManualEntry(codeState('second'));
+    tab2.removeEntry(id);
+    expect(codes(stored('manualHistoryStore'))).toEqual(['second']);
+  });
+
+  it('does not bring back an entry deleted in the other tab', () => {
+    const [{ id }] = tab1.historyState.entries;
+    tab1.removeEntry(id);
+    tab2.renameEntry(id, 'stale');
+    tab2.addManualEntry(codeState('second'));
+    expect(codes(stored('manualHistoryStore'))).toEqual(['second']);
+  });
+
+  it('keeps a name given in the other tab', () => {
+    tab1.renameEntry(tab1.historyState.entries[0].id, 'renamed');
+    tab2.addManualEntry(codeState('second'));
+    expect(stored('manualHistoryStore')[1].name).toBe('renamed');
+  });
+
+  it('clears only the entries the tab was showing', () => {
+    tab1.addManualEntry(codeState('second'));
+    tab2.clearActive();
+    expect(codes(stored('manualHistoryStore'))).toEqual(['second']);
+    expect(codes(tab2.historyState.entries)).toEqual(['second']);
+    tab2.clearActive();
+    expect(stored('manualHistoryStore')).toEqual([]);
+  });
+
+  it('keeps the timeline of both tabs without repeating unchanged diagrams', () => {
+    for (let minute = 0; minute < 5; minute++) {
+      tab1.addAutoEntry(codeState('one'));
+      tab2.addAutoEntry(codeState('two'));
+    }
+    expect(codes(stored('autoHistoryStore'))).toEqual(['two', 'one']);
+
+    tab1.addAutoEntry(codeState('one, edited'));
+    tab2.addAutoEntry(codeState('two'));
+    expect(codes(stored('autoHistoryStore'))).toEqual(['one, edited', 'two', 'one']);
+  });
+
+  it('does not repeat a diagram that both tabs opened with once one of them edits it', () => {
+    tab1.addAutoEntry(codeState('shared'));
+    tab2.addAutoEntry(codeState('shared'));
+    tab1.addAutoEntry(codeState('shared, edited'));
+    tab2.addAutoEntry(codeState('shared'));
+    expect(codes(stored('autoHistoryStore'))).toEqual(['shared, edited', 'shared']);
+  });
+
+  it('keeps showing an entry that did not fit in storage and saves it once there is room', () => {
+    const setItem = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('full', 'QuotaExceededError');
+    });
+    expect(() => tab1.addManualEntry(codeState('second'))).toThrow('full');
+    setItem.mockRestore();
+
+    tab1.removeEntry(tab1.historyState.entries[1].id);
+    expect(codes(tab1.historyState.entries)).toEqual(['second']);
+    expect(codes(stored('manualHistoryStore'))).toEqual(['second']);
+  });
+
+  it.each([null, '{oops'])('keeps the entries on screen when storage holds %s', (value) => {
+    window.localStorage.clear();
+    if (value) {
+      window.localStorage.setItem('manualHistoryStore', value);
+    }
+    tab1.addManualEntry(codeState('second'));
+    expect(codes(stored('manualHistoryStore'))).toEqual(['second', 'first']);
+  });
+});

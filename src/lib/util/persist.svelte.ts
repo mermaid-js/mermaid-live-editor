@@ -34,6 +34,9 @@ export const writeJSON = (key: string, value: unknown): void => {
 
 export interface Persisted<T> {
   value: T;
+  // Re-reads storage. Call it before changing a value that other tabs also
+  // write, or the next set overwrites their changes with this tab's old copy.
+  refresh: () => void;
 }
 
 // A localStorage-backed reactive value. Reads on init, writes on every set.
@@ -41,13 +44,27 @@ export interface Persisted<T> {
 // in-place mutation would update the UI without ever being persisted.
 export const persisted = <T>(key: string, initial: T): Persisted<T> => {
   let value = $state.raw<T>(readJSON(key, initial));
+  // True after a failed write (storage full): only this tab has the value then.
+  let unsaved = false;
   return {
+    refresh() {
+      if (unsaved) {
+        return;
+      }
+      const stored = readJSON(key, value);
+      // Same content: keep the old object, so nothing renders again.
+      if (JSON.stringify(stored) !== JSON.stringify(value)) {
+        value = stored;
+      }
+    },
     get value() {
       return value;
     },
     set value(next: T) {
       value = next;
+      unsaved = true;
       writeJSON(key, next);
+      unsaved = false;
     }
   };
 };
