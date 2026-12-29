@@ -1,10 +1,12 @@
 import { createLanguageService } from '@mermaid-js/language-service';
 import { beforeAll, describe, expect, it } from 'vitest';
-import { labelRange, sourceIndex, type SourceTarget } from './sourceIndex';
+import { sourceIndex } from './sourceIndex';
 
 const service = createLanguageService();
 beforeAll(async () =>
-  service.preload({ types: ['flowchart', 'sequence', 'class', 'state', 'er', 'mindmap'] })
+  service.preload({
+    types: ['flowchart', 'sequence', 'class', 'state', 'er', 'mindmap', 'pie', 'gantt']
+  })
 );
 
 const flow = 'flowchart TD\n  A --> B\n  B[Start] --> C\n  B --> D';
@@ -59,14 +61,11 @@ describe('source navigation', () => {
   });
 });
 
-describe('label ranges', () => {
+describe('label ranges via DocumentSnapshot.labelOf', () => {
   const label = (type: string, code: string, id: string) => {
     const doc = service.update(type, code);
-    const range = doc.rangeOf(id);
-    if (!range) throw new Error(`no range for ${id}`);
-    const target: SourceTarget = { id, range, references: [], text: '' };
-    const found = labelRange(doc, target);
-    return found && code.slice(found.start, found.end);
+    const found = doc.labelOf(id);
+    return found && code.slice(found.textRange.start, found.textRange.end);
   };
   const flowchart = [
     'flowchart TD',
@@ -83,6 +82,9 @@ describe('label ranges', () => {
     expect(label('flow', flowchart, 'n:B')).toBe('Go shopping');
     expect(label('flow', flowchart, 'e:C>E')).toBe('Two');
     expect(label('flow', flowchart, 'n:E')).toBe('fa:fa-car Car');
+  });
+  it('resolves a later labeled mention via labelSource', () => {
+    expect(label('flow-redecl', flow, 'n:B')).toBe('Start');
   });
   it('keeps quotes and Markdown backticks out of the selection', () => {
     expect(label('flow', flowchart, 'n:C')).toBe('Let me think');
@@ -103,15 +105,19 @@ describe('label ranges', () => {
     expect(label('sequence', sequence, 'm:Alice>Bob')).toBe('Hello Bob');
     expect(label('sequence', sequence, 'note:1')).toBe('Thinking');
   });
-  it('selects the text inside a mindmap shape, and nothing for a bare node', () => {
+  it('selects mindmap labels including bare nodes', () => {
     const mindmap = 'mindmap\n  root((Holidays))\n    A[Plan trip]\n      Book flights';
     expect(label('mindmap', mindmap, 'n:root')).toBe('Holidays');
     expect(label('mindmap', mindmap, 'n:A')).toBe('Plan trip');
-    expect(label('mindmap', mindmap, 'n:Book flights')).toBeUndefined();
+    expect(label('mindmap', mindmap, 'n:Book flights')).toBe('Book flights');
   });
-  it('finds nothing where labels are not string tokens', () => {
-    expect(
-      label('er', 'erDiagram\n  CUSTOMER ||--o{ ORDER : places', 'e:CUSTOMER>ORDER')
-    ).toBeUndefined();
+  it('selects labels across ER, pie and gantt diagrams too', () => {
+    expect(label('er', 'erDiagram\n  CUSTOMER ||--o{ ORDER : places', 'e:CUSTOMER>ORDER')).toBe(
+      'places'
+    );
+    expect(label('pie', 'pie title Pets\n  "Dogs" : 40', 'slice:Dogs')).toBe('Dogs');
+    expect(label('gantt', 'gantt\n  section Build\n  Ship it :a1, 2026-01-01, 2d', 't:a1')).toBe(
+      'Ship it'
+    );
   });
 });

@@ -1,15 +1,15 @@
 import type { DocumentSnapshot, Range } from '@mermaid-js/language-service';
 import { createContext } from 'svelte';
 import { persisted } from './persist.svelte';
-import { indexDiagram, labelRange, type SourceTarget } from './sourceIndex';
+import { indexDiagram, type SourceTarget } from './sourceIndex';
 import { inputState, validatedState } from './state.svelte';
 
 interface SourceEditor {
   snapshot: () => DocumentSnapshot | undefined;
   highlight: (ranges: readonly Range[]) => void;
   reveal: (offset: number) => void;
-  /** Select `range` and focus the editor, so typing replaces it. */
-  select: (range: Range) => void;
+  /** Select the editable display label of AST `id` and focus the editor, so typing replaces it. */
+  selectLabel: (id: string) => boolean;
 }
 
 interface Diagram {
@@ -121,12 +121,11 @@ export class SourceLink {
       'dblclick',
       (event) => {
         if (!automatic) return;
-        const target = this.targetAt(event);
-        const label = target && labelRange(doc, target);
-        if (!label) return;
+        const id = idAt(event);
+        if (!id || !doc.labelOf(id)) return;
         event.stopPropagation();
         this.showEditor();
-        editor.select(label);
+        editor.selectLabel(id);
       },
       { capture: true, signal: events.signal }
     );

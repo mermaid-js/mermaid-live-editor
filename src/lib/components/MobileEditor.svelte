@@ -36,7 +36,7 @@
 
   onMount(() => {
     void import('@mermaid-js/language-service-codemirror')
-      .then(async ({ mermaid, mermaidSnapshot }) => {
+      .then(async ({ mermaid, mermaidSnapshot, selectAstLabel }) => {
         const extension = await mermaid();
         const view = editorView;
         if (!view) return;
@@ -52,10 +52,7 @@
             );
             view.dispatch({ effects: marks.reconfigure(EditorView.decorations.of(decorations)) });
           },
-          select: ({ start, end }) => {
-            view.dispatch({ selection: { anchor: start, head: end }, scrollIntoView: true });
-            view.focus();
-          },
+          selectLabel: (id) => selectAstLabel(view, id),
           reveal: (offset) => {
             view.dispatch({ selection: { anchor: offset }, scrollIntoView: true });
             view.focus();

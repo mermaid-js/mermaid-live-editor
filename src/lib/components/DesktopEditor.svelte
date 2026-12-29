@@ -5,7 +5,12 @@
   import { logMermaidChartClick } from '#lib/util/stats.js';
   import { AIPromptViewZoneManager } from '#lib/util/AIPromptViewZoneManager.js';
   import { getSourceLink } from '#lib/util/sourceLink.svelte.js';
-  import { registerMermaid, snapshotOf, toRange } from '@mermaid-js/language-service-monaco';
+  import {
+    registerMermaid,
+    selectAstLabel,
+    snapshotOf,
+    toRange
+  } from '@mermaid-js/language-service-monaco';
   import { mode } from 'mode-watcher';
   import * as monaco from 'monaco-editor';
   import monacoEditorWorker from 'monaco-editor/editor/editor.worker?worker';
@@ -196,15 +201,7 @@
               }))
             );
           },
-          select: ({ start, end }) => {
-            const selection = monaco.Selection.fromPositions(
-              mermaidModel.getPositionAt(start),
-              mermaidModel.getPositionAt(end)
-            );
-            codeEditor.setSelection(selection);
-            codeEditor.revealRangeInCenterIfOutsideViewport(selection);
-            codeEditor.focus();
-          },
+          selectLabel: (id) => selectAstLabel(codeEditor, handle.service, id),
           reveal: (offset) => {
             const position = mermaidModel.getPositionAt(offset);
             codeEditor.setPosition(position);

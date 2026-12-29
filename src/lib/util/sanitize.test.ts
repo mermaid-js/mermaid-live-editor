@@ -59,7 +59,6 @@ describe('silentlySanitizeConfig', () => {
 
   it('strips v13 integrator, HTML labels and interactions plugin settings from shared config', () => {
     const config = {
-      cdnBase: 'https://example.org',
       html: { labels: true },
       htmlLabels: true,
       imageLabels: true,

@@ -4,6 +4,8 @@ allowBuilds:
   deasync: true
   esbuild: true
   vue-demi: false
+# Temporary while testing pkg.pr.new preview packages from mermaid-js/mermaid#9600.
+blockExoticSubdeps: false
 # Our own packages: ship mermaid releases without waiting out the release-age cooldown.
 minimumReleaseAgeExclude:
   - mermaid

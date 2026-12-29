@@ -177,3 +177,39 @@ test('double-clicking a label selects it in the code, so typing replaces it', as
   await editPage.checkTextInView('Save up');
   await expect(editPage.editor).toContainText('A[Holiday] -->|Save up| B(Go shopping)');
 });
+
+test('double-clicking selects labels across ER, mindmap and pie diagrams', async ({
+  editPage,
+  page
+}) => {
+  const cases = [
+    {
+      code: 'erDiagram\n  CUSTOMER ||--o{ ORDER : places',
+      click: 'places',
+      replace: 'creates',
+      expected: 'CUSTOMER ||--o{ ORDER : creates'
+    },
+    {
+      code: 'mindmap\n  root((Holidays))\n    Book flights',
+      click: 'Book flights',
+      replace: 'Book hotel',
+      expected: 'Book hotel'
+    },
+    {
+      code: 'pie title Pets\n  "Dogs" : 40\n  "Cats" : 60',
+      click: 'Dogs',
+      replace: 'Birds',
+      expected: '"Birds" : 40'
+    }
+  ];
+  for (const { code, click, replace, expected } of cases) {
+    await page.goto('about:blank');
+    await page.goto(`/edit#${serializeState({ ...defaultState, code })}`);
+    await editPage.checkTextInView(click);
+    await expect(page.locator('#container')).toHaveAttribute('data-source-linked', '');
+    await editPage.view.getByText(click, { exact: true }).dblclick();
+    await page.keyboard.type(replace);
+    await editPage.checkTextInView(replace);
+    await expect(editPage.editor).toContainText(expected);
+  }
+});
