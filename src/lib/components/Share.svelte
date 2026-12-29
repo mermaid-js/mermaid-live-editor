@@ -35,7 +35,8 @@
   // Start from the current diagram, including changes made after the editor mounted.
   let theme = $derived<string>(sanitizedConfig.theme ?? 'default');
   let look = $derived<(typeof MERMAID_LOOKS)[number]>(
-    (sanitizedConfig as { handDrawn?: boolean }).handDrawn === true ||
+    validatedState.current.rough ||
+      (sanitizedConfig as { handDrawn?: boolean }).handDrawn === true ||
       (sanitizedConfig as { look?: unknown }).look === 'handDrawn'
       ? 'handDrawn'
       : 'classic'

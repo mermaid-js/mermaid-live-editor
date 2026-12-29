@@ -104,7 +104,7 @@
               : currentConfig;
           const scroll = view?.parentElement?.scrollTop;
           // Invalidate cached inputs before mutating the container so a partial
-          // render failure (e.g. svg2roughjs throwing after innerHTML was replaced)
+          // render failure (throwing after innerHTML was replaced)
           // never causes reverting to the previously rendered input to be skipped.
           hasRendered = false;
           renderStarted = true;
