@@ -13,12 +13,12 @@
   ],
   "minimumReleaseAgePackageManagerSync": true,
   "npm": {
-    "minimumReleaseAgePackageManager": "1 day"
+    "minimumReleaseAgePackageManager": "3 days"
   },
   "packageRules": [
     {
       "matchDatasources": ["npm"],
-      "minimumReleaseAge": "1 day"
+      "minimumReleaseAge": "3 days"
     },
     {
       "matchPackageNames": ["mermaid", "/^@mermaid-js//"],

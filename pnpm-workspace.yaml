@@ -4,7 +4,11 @@ allowBuilds:
   deasync: true
   esbuild: true
   vue-demi: false
+# Wait 3 days (4320 minutes) after release before allowing npm packages to install.
+minimumReleaseAge: 4320
 # Our own packages: ship mermaid releases without waiting out the release-age cooldown.
 minimumReleaseAgeExclude:
   - mermaid
   - '@mermaid-js/*'
+  # Already merged in #2179 before raising cooldown to 3 days; safe to remove after 2026-12-31.
+  - 'bits-ui@2.24.4'
