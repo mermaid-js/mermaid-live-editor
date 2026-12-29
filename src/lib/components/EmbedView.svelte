@@ -3,7 +3,7 @@
   import { TID } from '#lib/constants.js';
   import type { PanZoomState } from '#lib/util/panZoom.js';
   import type { PlacedDiagram } from '#lib/util/renderView.js';
-  import type { MermaidConfig } from 'mermaid';
+  import type { MermaidConfig } from '@mermaid-js/mermaid-max';
 
   interface EmbedTrigger {
     pan?: { x: number; y: number };

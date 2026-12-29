@@ -1,4 +1,4 @@
-import type { MermaidConfig } from 'mermaid';
+import type { MermaidConfig } from '@mermaid-js/mermaid-max';
 import { describe, expect, it } from 'vitest';
 import { findUnsafeConfigPaths, silentlySanitizeConfig, stripConfigPaths } from './sanitize';
 

@@ -1,5 +1,5 @@
 import { diagramData } from '@mermaid-js/examples';
-import mermaid from 'mermaid';
+import mermaid from '@mermaid-js/mermaid-max';
 import { describe, expect, it } from 'vitest';
 import { describeDiagram } from './diagramTypes';
 

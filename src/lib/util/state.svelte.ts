@@ -2,7 +2,7 @@ import { C, defaultState } from '#lib/constants.js';
 import type { State, ValidatedState } from '#lib/types.js';
 import { resolve } from '$app/paths';
 import { debounce } from 'lodash-es';
-import type { MermaidConfig } from 'mermaid';
+import type { MermaidConfig } from '@mermaid-js/mermaid-max';
 import { untrack } from 'svelte';
 import { env, MCBaseURL } from './env';
 import { darkVariantOf, defaultTheme, isManagedTheme, parse } from './mermaid';

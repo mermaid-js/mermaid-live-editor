@@ -26,10 +26,10 @@
   import { urls, validatedState } from '#lib/util/state.svelte.js';
   import { logEvent } from '#lib/util/stats.js';
   import { getDomain } from '#lib/util/util.js';
-  import Chevron from 'lucide-svelte/icons/chevron-right';
-  import Settings from 'lucide-svelte/icons/sliders-horizontal';
+  import Chevron from '~icons/material-symbols/chevron-right-rounded';
   import DownloadIcon from '~icons/material-symbols/download';
   import ExternalLinkIcon from '~icons/material-symbols/open-in-new-rounded';
+  import Settings from '~icons/material-symbols/tune-rounded';
 
   let open = $state(false);
   let mode: ImageSizeMode = $state('auto');

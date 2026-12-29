@@ -14,12 +14,12 @@ import { urls, validatedState } from '#lib/util/state.svelte.js';
 import { copyToClipboard } from '#lib/util/util.js';
 import type { Component } from 'svelte';
 import CodeIcon from '~icons/custom/code';
-import MMDFileIcon from '~icons/hugeicons/file-code';
-import PNGFileIcon from '~icons/hugeicons/png-01';
-import SVGFileIcon from '~icons/hugeicons/svg-01';
+import MMDFileIcon from '~icons/material-symbols/code-blocks-outline-rounded';
 import CopyIcon from '~icons/material-symbols/content-copy-outline-rounded';
+import PNGFileIcon from '~icons/material-symbols/file-png-outline-rounded';
 import LinkIcon from '~icons/material-symbols/link-rounded';
 import MarkdownIcon from '~icons/material-symbols/markdown-outline-rounded';
+import SVGFileIcon from '~icons/material-symbols/polyline-outline-rounded';
 
 export interface MenuItem {
   action: () => unknown;

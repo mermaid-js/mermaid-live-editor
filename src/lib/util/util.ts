@@ -7,7 +7,7 @@ import { deserializeState, formatJSON } from './serde';
 import { initLoading } from './loading.svelte';
 import { applyMigrations } from './migrations.svelte';
 import { initURLSubscription, updateCodeStore, verifyState } from './state.svelte';
-import { getAnalyticsSafeUrl, initAnalytics, plausible } from './stats';
+import { initAnalytics, trackPageview } from './stats';
 import { getDarkModeParam } from './darkModeParam';
 
 export const getDomain = (url?: string): string => {
@@ -63,9 +63,7 @@ export const initHandler = async (): Promise<void> => {
   applyIncoming(state);
   initURLSubscription();
   await initAnalytics();
-  plausible?.trackPageview({
-    url: getAnalyticsSafeUrl()
-  });
+  trackPageview();
   verifyState();
 };
 

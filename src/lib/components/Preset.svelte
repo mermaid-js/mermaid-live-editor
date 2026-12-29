@@ -6,7 +6,7 @@
   import { updateCode, validatedState } from '#lib/util/state.svelte.js';
   import { logEvent } from '#lib/util/stats.js';
   import { cn } from '#lib/utils.js';
-  import ChevronDown from 'lucide-svelte/icons/chevron-down';
+  import ChevronDown from '~icons/material-symbols/keyboard-arrow-down-rounded';
 
   const samples = getSampleDiagrams();
 

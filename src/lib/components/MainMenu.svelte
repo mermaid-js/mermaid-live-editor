@@ -18,12 +18,13 @@
   import { logEvent, logMermaidChartClick } from '#lib/util/stats.js';
   import { cn } from '#lib/utils.js';
   import { DropdownMenu as Menu } from 'bits-ui';
-  import Chevron from 'lucide-svelte/icons/chevron-right';
   import { mode, setMode } from 'mode-watcher';
   import type { Component, Snippet } from 'svelte';
   import MermaidTailIcon from '~icons/custom/mermaid-tail';
+  import GithubIcon from '~icons/fa7-brands/github';
   import AddIcon from '~icons/material-symbols/add-2-rounded';
   import BookIcon from '~icons/material-symbols/book-2-outline-rounded';
+  import Chevron from '~icons/material-symbols/chevron-right-rounded';
   import DuplicateIcon from '~icons/material-symbols/content-copy-outline-rounded';
   import ContrastIcon from '~icons/material-symbols/contrast';
   import PluginIcon from '~icons/material-symbols/electrical-services-rounded';
@@ -31,7 +32,6 @@
   import LinkIcon from '~icons/material-symbols/link-rounded';
   import MenuIcon from '~icons/material-symbols/menu-rounded';
   import CommunityIcon from '~icons/material-symbols/person-play-outline-rounded';
-  import GithubIcon from '~icons/mdi/github';
   import MermaidChartIcon from './MermaidChartIcon.svelte';
 
   let { mobileMenu }: { mobileMenu?: Snippet } = $props();
