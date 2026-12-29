@@ -16,7 +16,7 @@ import { serializeState } from './serde';
 export const EMBED_IFRAME_SANDBOX =
   'allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox';
 
-/** CSS length values safe to interpolate into HTML width/height attributes. */
+/** Dimensions accepted in embed attributes and inline styles. */
 const SAFE_DIMENSION = /^(?:\d+(?:\.\d+)?(?:%|px|rem|em|vh|vw)?)$/i;
 
 /**
@@ -72,7 +72,11 @@ export interface EmbedCodeResult {
 
 const dimension = (value: string | undefined, fallback: string): string => {
   const trimmed = value?.trim() ?? '';
-  return trimmed && SAFE_DIMENSION.test(trimmed) ? trimmed : fallback;
+  if (!SAFE_DIMENSION.test(trimmed)) {
+    return fallback;
+  }
+  // The web component only adds px to unitless integers.
+  return /^\d+\.\d+$/.test(trimmed) ? `${trimmed}px` : trimmed;
 };
 
 /** The inline body is parsed back via textContent, which decodes entities. */
@@ -128,15 +132,32 @@ export const buildEmbedSnippets = (
   const width = dimension(size.width, '100%');
   const height = dimension(size.height, '480');
 
+  // HTML width/height attributes ignore CSS length units such as rem and vh.
+  let attributes = '';
+  let style = 'border:0';
+  for (const [name, value] of [
+    ['width', width],
+    ['height', height]
+  ]) {
+    if (/[a-z]$/i.test(value)) {
+      style += `;${name}:${value}`;
+    } else {
+      attributes += ` ${name}="${value}"`;
+    }
+  }
   const iframe =
-    `<iframe src="${urls.url}" width="${width}" height="${height}" ` +
-    `style="border:0" loading="lazy" title="Mermaid diagram" ` +
+    `<iframe src="${urls.url}"${attributes} ` +
+    `style="${style}" loading="lazy" title="Mermaid diagram" ` +
     `sandbox="${EMBED_IFRAME_SANDBOX}"></iframe>`;
 
   const widthAttribute = width === '100%' ? '' : ` width="${width}"`;
+  // Resolve a percentage against the host page, then let the inner iframe fill the component.
+  const heightAttribute = height.endsWith('%')
+    ? `height="100%" style="height:${height}"`
+    : `height="${height}"`;
   const webComponent =
     `<script src="${urls.host}/embed.js" async></script>\n` +
-    `<mermaid-embed src="${urls.settingsUrl}"${widthAttribute} height="${height}">\n` +
+    `<mermaid-embed src="${urls.settingsUrl}"${widthAttribute} ${heightAttribute}>\n` +
     `${escapeHtml(urls.code)}\n` +
     `</mermaid-embed>`;
 

@@ -61,6 +61,24 @@ describe('buildEmbedCode', () => {
     expect(webComponent).toContain('width="600" height="300"');
   });
 
+  it('should use CSS for relative lengths and keep numeric iframe attributes', () => {
+    const { iframe, webComponent } = buildEmbedCode({
+      code,
+      height: '300',
+      host,
+      width: ' 12.5rem '
+    });
+    expect(iframe).toContain('height="300"');
+    expect(iframe).toContain('style="border:0;width:12.5rem"');
+    expect(iframe).not.toContain('width="12.5rem"');
+    expect(webComponent).toContain('width="12.5rem" height="300"');
+  });
+
+  it('should preserve the units on both axes', () => {
+    const { iframe } = buildEmbedCode({ code, height: '20em', host, width: '50vw' });
+    expect(iframe).toContain('style="border:0;width:50vw;height:20em"');
+  });
+
   it('should fall back to defaults for unsafe width/height', () => {
     const { iframe } = buildEmbedCode({
       code,
