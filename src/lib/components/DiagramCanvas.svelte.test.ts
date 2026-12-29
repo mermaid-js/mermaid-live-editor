@@ -31,7 +31,7 @@ describe('DiagramCanvas', () => {
       })
       .mockImplementationOnce(({ container }) => {
         container.innerHTML = '<svg data-diagram="broken"></svg>';
-        return Promise.reject(new Error('svg2roughjs failed partway through'));
+        return Promise.reject(new Error('render failed partway through'));
       })
       .mockImplementationOnce(({ container }) => {
         container.innerHTML = '<svg data-diagram="good-restored"></svg>';

@@ -39,7 +39,7 @@ SvelteKit 2 + Svelte 5 (runes) SPA using `@sveltejs/adapter-static`. **`docs/` i
 
 ### Rendering
 
-`src/lib/util/mermaid.ts` wraps `@mermaid-js/mermaid-max` (which lazy-loads all first-party diagrams, layouts such as ELK and tidy-tree, and plugins) and registers lazy Iconify icon pack loaders so exported SVGs embed icons directly. `View.svelte` and `EmbedView.svelte` share `DiagramCanvas.svelte` / `renderView.ts`; `panZoom.ts` wraps svg-pan-zoom; "rough" hand-drawn mode uses svg2roughjs. Sample diagrams come from `@mermaid-js/examples`.
+`src/lib/util/mermaid.ts` wraps `@mermaid-js/mermaid-max` (which lazy-loads all first-party diagrams, layouts such as ELK and tidy-tree, and plugins including `@mermaid-js/plugin-hand-drawn`) and registers lazy Iconify icon pack loaders so exported SVGs embed icons directly. `View.svelte` and `EmbedView.svelte` share `DiagramCanvas.svelte` / `renderView.ts`; `panZoom.ts` wraps svg-pan-zoom; "rough" hand-drawn mode uses Mermaid's built-in `handDrawn` config option. Sample diagrams come from `@mermaid-js/examples`.
 
 ### Editors
 

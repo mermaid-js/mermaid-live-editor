@@ -50,6 +50,8 @@ describe('resolveEmbedSettings', () => {
     expect(settings?.mode).toBe('dark');
     expect(settings?.grid).toBe(false);
     expect(settings?.rough).toBe(true);
+    expect(settings?.look).toBe('handDrawn');
+    expect((settings?.config as { handDrawn?: boolean } | undefined)?.handDrawn).toBe(true);
     expect(settings?.pan).toEqual({ x: 5, y: 6 });
     expect(settings?.zoom).toBe(1.5);
   });

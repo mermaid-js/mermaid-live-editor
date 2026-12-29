@@ -275,9 +275,6 @@ importers:
       svg-pan-zoom:
         specifier: 3.6.2
         version: 3.6.2
-      svg2roughjs:
-        specifier: ^3.2.3
-        version: 3.2.3
       uuid:
         specifier: 14.0.3
         version: 14.0.3
@@ -2559,13 +2556,6 @@ packages:
   svg-pan-zoom@3.6.2:
     resolution: {integrity: sha512-JwnvRWfVKw/Xzfe6jriFyfey/lWJLq4bUh2jwoR5ChWQuQoOH8FEh1l/bEp46iHHKHEJWIyFJETbazraxNWECg==}
 
-  svg-pathdata@8.0.0:
-    resolution: {integrity: sha512-2Zqf5zsrX44Ws9y52EdHYrzGGnzyQG0jgREw+S3nP7zdx7QeH3QJonnGPvjtxPmYzU5mJMJ2YM+q2hUWGENWFg==}
-    engines: {node: '>=22.16.0'}
-
-  svg2roughjs@3.2.3:
-    resolution: {integrity: sha512-Oz02+bHFDYH9KOK6ASEq2f1XHOImhUBvXf6JaOESq4jkWmxbDjFpcnNQQ9+nAr4AC10cAR+ofnXb7f9uY/cxwA==}
-
   tabbable@6.5.2:
     resolution: {integrity: sha512-XgdnB1nGU6KU4VgMnZPaZCx7M1hBrLyEiZYau2G2gq9UT0d7d4FUBlNX7vvPlm/B1vk1PjrzJBx9Lbv4fsqS9g==}
 
@@ -2586,9 +2576,6 @@ packages:
   tinybench@6.2.3:
     resolution: {integrity: sha512-Al01C2JIBnO2CXCAPbpAl6sUiOZHeThGtHYNTa51JRw9PyWOCdr+9Ong05R4qg/Sk3+H645E8ov1h2c58ityNw==}
     engines: {node: '>=20.0.0'}
-
-  tinycolor2@1.6.0:
-    resolution: {integrity: sha512-XPaBkWQJdsf3pLKJV9p4qN/S+fm2Oj8AIPo1BTUhg5oxkvm9+SVEGFdhyOz7tTdUTfvxMiAs4sp6/eZO2Ew+pw==}
 
   tinyexec@1.3.1:
     resolution: {integrity: sha512-GCvB3aoys96IuDFBMcTB46JOR6mdMtAToqwiW8JlWhsoh1mhHi/xn9ss/Dg7N555GiJyEt2qzoG/NHCwM6h1EA==}
@@ -4817,14 +4804,6 @@ snapshots:
 
   svg-pan-zoom@3.6.2: {}
 
-  svg-pathdata@8.0.0: {}
-
-  svg2roughjs@3.2.3:
-    dependencies:
-      roughjs: 4.6.6
-      svg-pathdata: 8.0.0
-      tinycolor2: 1.6.0
-
   tabbable@6.5.2: {}
 
   tailwind-merge@3.7.3: {}
@@ -4836,8 +4815,6 @@ snapshots:
   tapable@2.3.3: {}
 
   tinybench@6.2.3: {}
-
-  tinycolor2@1.6.0: {}
 
   tinyexec@1.3.1: {}
 

@@ -21,7 +21,7 @@ export interface EmbedSettings {
   /** Widget chrome appearance (light/dark page), independent of the diagram theme. */
   mode: EmbedMode;
   pan?: { x: number; y: number };
-  /** Hand-drawn (Svg2Roughjs) rendering, from the hash state. */
+  /** Hand-drawn mode from the hash state (mapped into Mermaid's `handDrawn` config). */
   rough: boolean;
   /** Mermaid diagram theme, e.g. default | dark | neo | redux-dark. */
   theme: string;
@@ -126,7 +126,7 @@ export const resolveEmbedSettings = (url: URL): ResolvedEmbed => {
   const handDrawn =
     lookParam !== null
       ? lookParam === 'handDrawn'
-      : (config.handDrawn ?? legacyLook === 'handDrawn');
+      : (config.handDrawn ?? (legacyLook === 'handDrawn' || baseState?.rough === true));
   const look = handDrawn ? 'handDrawn' : 'classic';
   config.theme = theme as MermaidConfig['theme'];
   if (handDrawn) {
@@ -147,7 +147,7 @@ export const resolveEmbedSettings = (url: URL): ResolvedEmbed => {
 
   const controls = q.get('controls') !== '0';
   const grid = q.get('grid') !== '0' && baseState?.grid !== false;
-  const rough = baseState?.rough ?? false;
+  const rough = handDrawn;
 
   const pan = parsePan(q.get('pan')) ?? baseState?.pan;
   const zoomParam = q.get('zoom');

@@ -30,36 +30,6 @@ export const getFileName = (extension: string, code: string) => {
   return `${name}-${dayjs().format('YYYY-MM-DD-HHmmss')}.${extension}`;
 };
 
-/**
- * Fix text clipping in exported SVG for hand-drawn (rough) mode.
- * svg2roughjs copies foreignObject elements but their height is often insufficient,
- * causing text bottom edges to be cut off regardless of language.
- */
-const fixForeignObjectClipping = (svg: HTMLElement) => {
-  const foreignObjects = svg.querySelectorAll('foreignObject');
-  foreignObjects.forEach((foreignObj) => {
-    const currentHeight = parseFloat(foreignObj.getAttribute('height') || '0');
-    if (currentHeight <= 0) return;
-
-    const currentY = parseFloat(foreignObj.getAttribute('y') || '0');
-    const newHeight = currentHeight * 1.5;
-    const heightDiff = newHeight - currentHeight;
-
-    foreignObj.setAttribute('height', newHeight.toString());
-    foreignObj.setAttribute('y', (currentY - heightDiff / 2).toString());
-
-    // Ensure inner HTML elements are vertically centered within the expanded area
-    const htmlElements = foreignObj.querySelectorAll('div, span, p');
-    htmlElements.forEach((htmlEl) => {
-      const el = htmlEl as HTMLElement;
-      el.style.display = 'flex';
-      el.style.alignItems = 'center';
-      el.style.justifyContent = 'center';
-      el.style.height = '100%';
-    });
-  });
-};
-
 const getSvgElement = () => {
   const svgElement = document.querySelector('#container svg')?.cloneNode(true) as HTMLElement;
   // Editor-only selection is transient, even when the source is included in the SVG.
@@ -84,10 +54,6 @@ const getBase64SVG = (svg?: HTMLElement, width?: number, height?: number): strin
 
   if (!svg) {
     svg = getSvgElement();
-  }
-
-  if (validatedState.current.rough) {
-    fixForeignObjectClipping(svg);
   }
 
   svg.style.backgroundColor = window
@@ -116,8 +82,8 @@ const exportImage = async (exporter: Exporter, { mode, size }: ImageSize) => {
 
     const box = svg.getBoundingClientRect();
 
-    // In rough mode, SVG has width/height="100%" so getBoundingClientRect returns
-    // the container size, not the actual diagram size. Use viewBox dimensions instead.
+    // Prefer viewBox dimensions when available so exports reflect diagram size
+    // rather than container size when width/height is percentage-based.
     const svgEl = svg as unknown as SVGSVGElement;
     const viewBox = svgEl.viewBox?.baseVal;
     const contentWidth = viewBox && viewBox.width > 0 ? viewBox.width : box.width;

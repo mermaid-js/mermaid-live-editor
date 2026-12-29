@@ -28,9 +28,7 @@ export class SourceLink {
   /** The element under a pointer event, while the preview is linked to the editor. */
   targetAt: (event: Event) => SourceTarget | undefined = () => undefined;
   private active = $derived(
-    !inputState.rough &&
-      validatedState.current.editorMode === 'code' &&
-      !validatedState.current.error
+    validatedState.current.editorMode === 'code' && !validatedState.current.error
   );
   private selection = $state.raw<Range>();
   private hover = $state.raw<SourceTarget>();
