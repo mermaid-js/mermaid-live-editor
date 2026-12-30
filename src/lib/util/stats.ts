@@ -1,27 +1,33 @@
 import { browser } from '$app/env';
 import { C } from '#lib/constants.js';
-import type PlausibleInstance from 'plausible-tracker';
+import type { track as PlausibleTrack } from '@plausible-analytics/tracker';
 import { env } from './env';
 
-export let plausible: ReturnType<typeof PlausibleInstance> | undefined;
+let plausibleTrack: typeof PlausibleTrack | undefined;
 
 export const initAnalytics = async (): Promise<void> => {
-  if (!env.analyticsUrl || !browser || plausible) {
+  if (!env.analyticsUrl || !browser || plausibleTrack) {
     return;
   }
 
   try {
-    const { default: Plausible } = await import('plausible-tracker');
-    plausible = Plausible({
-      // All tracked stats are public and available at https://p.mermaid.live/mermaid.live
-      apiHost: env.analyticsUrl,
+    const { init, track } = await import('@plausible-analytics/tracker');
+    init({
+      autoCapturePageviews: false,
       domain: env.domain,
-      hashMode: false
+      // All tracked stats are public and available at https://p.mermaid.live/mermaid.live
+      endpoint: `${env.analyticsUrl.replace(/\/$/, '')}/api/event`,
+      hashBasedRouting: false
     });
+    plausibleTrack = track;
   } catch (error) {
     console.log(error);
     console.info('Analytics blocked ;)');
   }
+};
+
+export const trackPageview = (): void => {
+  plausibleTrack?.('pageview', { url: getAnalyticsSafeUrl() });
 };
 
 /**
@@ -127,14 +133,14 @@ export const logEvent = (
   if (browser && window.location.hostname === 'localhost') {
     console.log('[plausible]', name, data);
   }
-  if (!plausible) {
+  if (!plausibleTrack) {
     return;
   }
   const key = data ? JSON.stringify({ data, name }) : name;
   if (timeouts.has(key)) {
     clearTimeout(timeouts.get(key));
   } else {
-    plausible.trackEvent(name, { props: data }, { url: getAnalyticsSafeUrl() });
+    plausibleTrack(name, { props: data, url: getAnalyticsSafeUrl() });
   }
   timeouts.set(
     key,

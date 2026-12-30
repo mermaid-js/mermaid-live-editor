@@ -1,5 +1,5 @@
 import { defaultState } from '#lib/constants.js';
-import type { MermaidConfig } from 'mermaid';
+import type { MermaidConfig } from '@mermaid-js/mermaid-max';
 import { encodeEmbedParams, type EmbedMode } from './embed';
 import { serializeState } from './serde';
 

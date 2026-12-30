@@ -1,7 +1,6 @@
 import { CORE_DEFAULTS } from '@mermaid-js/core/config';
 import { diagramData } from '@mermaid-js/examples';
-import mermaid from '@mermaid-js/mermaid-max';
-import type { MermaidConfig, RenderResult } from 'mermaid';
+import mermaid, { type MermaidConfig, type RenderResult } from '@mermaid-js/mermaid-max';
 
 // v13 embeds icons in the SVG, including exports. Load only the packs used by the diagram.
 const solid = async () => (await import('@iconify-json/fa7-solid')).icons;

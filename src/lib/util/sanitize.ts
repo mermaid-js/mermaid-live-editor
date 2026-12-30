@@ -1,7 +1,7 @@
 import { defaultState } from '#lib/constants.js';
 import { CORE_DEFAULTS, INTEGRATOR_ONLY_KEYS } from '@mermaid-js/core/config';
 import { get as lodashGet, isEqual } from 'lodash-es';
-import type { MermaidConfig } from 'mermaid';
+import type { MermaidConfig } from '@mermaid-js/mermaid-max';
 import { formatJSON } from './serde';
 
 /**

@@ -1,7 +1,7 @@
 <script lang="ts" generics="T = unknown">
   import { renderAndPlaceDiagram, type PlacedDiagram } from '#lib/util/renderView.js';
   import { uniqueId } from 'lodash-es';
-  import type { MermaidConfig } from 'mermaid';
+  import type { MermaidConfig } from '@mermaid-js/mermaid-max';
 
   // Store-free, props-driven diagram canvas shared by View.svelte and EmbedView.svelte.
   // Must never import editor state, localStorage, URL rewriting, or analytics so /embed

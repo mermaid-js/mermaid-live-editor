@@ -6,7 +6,7 @@
   import { TID } from '#lib/constants.js';
   import { env } from '#lib/util/env.js';
   import { v13 } from '#lib/util/v13.svelte.js';
-  import { version } from 'mermaid/package.json';
+  import { version } from '@mermaid-js/mermaid-max/package.json';
   import { mode, setMode } from 'mode-watcher';
   import ThemeIcon from './ThemeIcon.svelte';
   import V13Chip from './V13Chip.svelte';

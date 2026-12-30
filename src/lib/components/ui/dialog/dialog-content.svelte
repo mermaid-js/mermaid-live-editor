@@ -1,7 +1,7 @@
 <script lang="ts">
   import { cn, type WithoutChildrenOrChild } from '#lib/utils.js';
   import { Dialog as DialogPrimitive } from 'bits-ui';
-  import X from 'lucide-svelte/icons/x';
+  import X from '~icons/material-symbols/close-rounded';
   import type { Snippet } from 'svelte';
   import * as Dialog from './index.js';
 

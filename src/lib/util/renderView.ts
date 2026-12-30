@@ -1,4 +1,4 @@
-import type { MermaidConfig } from 'mermaid';
+import type { MermaidConfig } from '@mermaid-js/mermaid-max';
 import { Svg2Roughjs } from 'svg2roughjs';
 import { render as renderDiagram } from './mermaid';
 

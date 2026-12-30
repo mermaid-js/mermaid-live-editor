@@ -1,6 +1,6 @@
 import { C, defaultState } from '#lib/constants.js';
 import type { State } from '#lib/types.js';
-import type { MermaidConfig } from 'mermaid';
+import type { MermaidConfig } from '@mermaid-js/mermaid-max';
 import { MCBaseURL } from './env';
 import { silentlySanitizeConfig } from './sanitize';
 import { deserializeState, formatJSON, serializeState } from './serde';

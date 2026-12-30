@@ -1,6 +1,6 @@
 <script lang="ts" module>
   import { logEvent, logMermaidChartClick } from '#lib/util/stats.js';
-  import { version } from 'mermaid/package.json';
+  import { version } from '@mermaid-js/mermaid-max/package.json';
 
   void logEvent('version', {
     mermaidVersion: version

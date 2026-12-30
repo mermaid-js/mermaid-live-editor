@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { prefersReducedMotion } from 'svelte/motion';
   import CloseIcon from '~icons/material-symbols/close-rounded';
-  import Snowflake from '~icons/mdi/snowflake';
+  import Snowflake from '~icons/material-symbols/ac-unit-rounded';
 
   const snowEnabled = persisted('snowfall2026', true);
   let snowSeason = $state(false);
