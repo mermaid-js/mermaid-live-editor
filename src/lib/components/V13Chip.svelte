@@ -1,6 +1,6 @@
 <script lang="ts">
   import { v13 } from '#lib/util/v13.svelte.js';
-  import { version } from 'mermaid/package.json';
+  import { version } from '@mermaid-js/mermaid-max/package.json';
   import { onMount } from 'svelte';
   import CloseIcon from '~icons/material-symbols/close-rounded';
   import V13Tail from './V13Tail.svelte';
